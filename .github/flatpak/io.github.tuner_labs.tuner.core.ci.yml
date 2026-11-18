@@ -7,9 +7,9 @@
 # It is not a runnable app; only the module build and its tests matter. Used by .github/workflows/ci.yml.
 ---
 app-id: io.github.tuner_labs.tuner.core.ci
-runtime: org.freedesktop.Platform
-runtime-version: '26.08'
-sdk: org.freedesktop.Sdk
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.vala
 command: true
