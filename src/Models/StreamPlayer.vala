@@ -48,6 +48,12 @@ namespace Tuner.Models
 
 		internal signal void play_state_changed_sig (StreamPlayer.State state);	
 
+        /** @brief Emitted when the sound system mutes or unmutes this app's stream. */
+        internal signal void muted_changed_sig (bool muted);
+
+        /** @brief Emitted with the RMS level of the left and right channels, in dB, as the audio plays. */
+        internal signal void levels_changed_sig (double left_db, double right_db);
+
         /** Signal emitted when a playback error occurs. */
         internal signal void playback_error_sig (string message);
 
@@ -70,6 +76,9 @@ namespace Tuner.Models
 
         /** @brief Current output volume (0.0 - 1.0). */
         public double volume { get; private set; default = 0.5; }
+
+        /** @brief True when the sound system has muted this app's stream (the desktop's per-application mute). */
+        public bool muted { get; private set; default = false; }
 
 
         /*
@@ -188,6 +197,27 @@ namespace Tuner.Models
             play_state_changed_sig ( _play_state);
             //  AppEventBus.player_state_changed_sig (this, _play_state);
         } // update_play_state
+
+
+        /** @brief Emit the channel levels. */
+        protected void update_levels (double left_db, double right_db)
+        {
+            levels_changed_sig (left_db, right_db);
+        } // update_levels
+
+
+        /**
+         * @brief Update and emit the muted state reported by the sound system.
+         *
+         * @param muted True when the stream is muted.
+         */
+        protected void update_muted (bool muted)
+        {
+            if (_muted == muted)
+                return;
+            _muted = muted;
+            muted_changed_sig (_muted);
+        } // update_muted
 
 
         /**

@@ -339,6 +339,8 @@ public class Tuner.Controllers.PlayerController : GLib.Object
         _player.play_state_changed_sig.connect (on_player_state_changed);
         _player.stream_metadata_changed_sig.connect (on_player_metadata_changed);
         _player.playback_error_sig.connect (on_player_error);
+        _player.muted_changed_sig.connect (on_player_muted_changed);
+        _player.levels_changed_sig.connect (on_player_levels_changed);
 
         on_player_state_changed (_player.play_state);
         on_player_metadata_changed ();
@@ -356,9 +358,28 @@ public class Tuner.Controllers.PlayerController : GLib.Object
             _player.play_state_changed_sig.disconnect (on_player_state_changed);
             _player.stream_metadata_changed_sig.disconnect (on_player_metadata_changed);
             _player.playback_error_sig.disconnect (on_player_error);
+            _player.muted_changed_sig.disconnect (on_player_muted_changed);
+            _player.levels_changed_sig.disconnect (on_player_levels_changed);
         }
         _player = null;
     } // detach_player
+
+
+    private void on_player_levels_changed (double left_db, double right_db)
+    {
+        _events.audio_level_sig (left_db, right_db);
+    } // on_player_levels_changed
+
+
+    /**
+     * @brief Handles mute changes reported by the player (the desktop's per-application mute).
+     *
+     * @param muted True when muted.
+     */
+    private void on_player_muted_changed (bool muted)
+    {
+        _events.muted_changed_sig (muted);
+    } // on_player_muted_changed
 
 
     /**
@@ -368,6 +389,8 @@ public class Tuner.Controllers.PlayerController : GLib.Object
      */
     private void on_player_state_changed (StreamPlayer.State state)
     {
+        if (state == StreamPlayer.State.PLAYING && _player != null)
+            _events.muted_changed_sig (_player.muted);      // a new station starts with the state the sound system has for the app
         apply_player_state (state, false);
     } // on_player_state_changed
 

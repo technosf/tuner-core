@@ -55,6 +55,10 @@ namespace Tuner.Ext
             // that with 403 Forbidden (seen with wz0liw.scahw.com.au), so identify as Tuner instead.
             GLib.Signal.connect (playbin, "source-setup", (GLib.Callback) on_source_setup, null);
 
+            // The sound system's per-application mute shows up as playbin's `mute`. The notification can come from a
+            // streaming thread, so it is read on the main loop
+            ((GLib.Object) playbin).notify["mute"].connect ((pspec) => { Idle.add (() => { refresh_muted (); return Source.REMOVE; }); });
+
             set_volume_level (0.5);
             setup_level_monitor ();
             Gst.Bus bus = playbin.get_bus ();
@@ -289,7 +293,8 @@ namespace Tuner.Ext
         /**
          * @brief Handle a GStreamer element message: keep the latest RMS level of the "level" element.
          *
-         * The level is a list of values, one per channel; the first channel is used.
+         * The level is a list of values, one per channel. `last_rms_db` keeps the first channel (the fader uses it); both of
+         * the first two channels go out as the audio level.
          */
         private void on_element_message (Gst.Message message)
         {
@@ -302,13 +307,41 @@ namespace Tuner.Ext
                 return;
 
             double db = 0.0;
-            if (rms.holds (typeof (Gst.ValueList)))
+            if (rms.type ().name () == "GValueArray")
             {
-                if (Gst.ValueList.get_size (rms) > 0 && read_level (Gst.ValueList.get_value (rms, 0), out db))
+                // What the level element actually posts: a GValueArray of doubles, one per channel
+                // GLib deprecated GValueArray (for GArray), but GStreamer still posts it. Its first two fields,
+                // `guint n_values; GValue *values;`, are read directly, so no deprecated type or call is needed
+                // (the pointer follows the guint at the pointer's own alignment, on 32 and 64 bit alike).
+                void* array = rms.get_boxed ();
+                uint channels = array != null ? *((uint*) array) : 0;
+                GLib.Value* values = array != null ? *((GLib.Value**) ((uint8*) array + sizeof (void*))) : null;
+                if (channels > 0 && values != null && read_level (values[0], out db))
+                {
                     last_rms_db = db;
+                    double right_db = db;
+                    if (channels > 1)
+                        read_level (values[1], out right_db);
+                    update_levels (db, right_db);
+                }
+            }
+            else if (rms.holds (typeof (Gst.ValueList)))
+            {
+                uint channels = Gst.ValueList.get_size (rms);
+                if (channels > 0 && read_level (Gst.ValueList.get_value (rms, 0), out db))
+                {
+                    last_rms_db = db;
+                    double right_db = db;
+                    if (channels > 1)
+                        read_level (Gst.ValueList.get_value (rms, 1), out right_db);
+                    update_levels (db, right_db);
+                }
             }
             else if (read_level (rms, out db))
+            {
                 last_rms_db = db;
+                update_levels (db, db);
+            }
         } // on_element_message
 
 
@@ -319,6 +352,15 @@ namespace Tuner.Ext
          * @param message Bus message to process.
          * @return True to keep the watch active.
          */
+        /** @brief Reads playbin's mute state (which follows the sound system) into the app-level state. */
+        private void refresh_muted ()
+        {
+            bool is_muted = false;
+            ((GLib.Object) playbin).get ("mute", out is_muted);
+            update_muted (is_muted);
+        } // refresh_muted
+
+
         private bool bus_callback (Gst.Bus bus, Gst.Message message)
         {
             switch (message.type)
@@ -336,6 +378,8 @@ namespace Tuner.Ext
                 Gst.State newstate;
                 Gst.State pending;
                 message.parse_state_changed (out oldstate, out newstate, out pending);
+                if (newstate == Gst.State.PLAYING && message.src == (Gst.Object) playbin)
+                    refresh_muted ();       // the stream is connected to the sound system from now on
                 update_play_state (map_play_state(newstate));
                 break;
 

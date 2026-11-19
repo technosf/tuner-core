@@ -134,6 +134,17 @@ SPDX-License-Identifier: GPL-3.0-or-later
             <summary>All Time hearted tracks</summary>
             <description>Hearted tracks kept for All Time: station id, station name, track title, time played (Unix seconds) and seconds played.</description>
         </key>
+        <key name="station-row-height" type="i">
+            <range min="56" max="80"/>
+            <default>74</default>
+            <summary>Station row height</summary>
+            <description>Height in pixels of each station in the station lists. Smaller fits more stations in the window.</description>
+        </key>
+        <key name="show-level-meter" type="b">
+            <default>true</default>
+            <summary>Show the audio level meter</summary>
+            <description>If enabled, a small stereo level meter shows in the header bar while a station plays.</description>
+        </key>
         <key name="category-expanded-mask" type="u">
             <default>2</default>
             <summary>Source list expansion state</summary>

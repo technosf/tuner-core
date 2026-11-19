@@ -67,6 +67,12 @@ namespace Tuner {
 		/** Signal emitted when the volume changes. */
 		public signal void volume_changed_sig (double volume);
 
+		/** @brief Emitted when the sound system mutes or unmutes the app (the desktop's per-application mute), and when a station starts playing. */
+		public signal void muted_changed_sig (bool muted);
+
+		/** @brief Emitted about ten times a second while audio plays: the RMS level of the left and right channels, in dB (0 is full scale). A mono stream gives the same value twice. */
+		public signal void audio_level_sig (double left_db, double right_db);
+
 /**
 	 * @brief Emitted every second while a station is actively playing.
 	 *

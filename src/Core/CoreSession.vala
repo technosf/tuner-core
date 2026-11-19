@@ -75,6 +75,29 @@ namespace Tuner
         public bool is_offline { get { return network.is_offline; } }
         public bool is_online { get { return network.is_online; } }
 
+        /**
+         * @brief The user chose to work offline: the app stays offline whatever the network does, until this is
+         * turned off again. It is not saved, so Tuner always starts online.
+         */
+        public bool work_offline { get { return _work_offline; } }
+        private bool _work_offline = false;     // a field, not a private setter: that would clash with set_work_offline in C
+
+
+        /** @brief Turns working offline on or off. Off goes online again at once if the network is there. */
+        public void set_work_offline (bool offline)
+        {
+            if (offline == _work_offline)
+                return;
+            _work_offline = offline;
+            notify_property ("work-offline");
+            if (_monitor_changed_id > 0)
+            {
+                Source.remove (_monitor_changed_id);
+                _monitor_changed_id = 0;
+            }
+            network.set_online (!offline && NETMON.get_network_available ());
+        } // set_work_offline
+
 
         // ----------------------------------------------------------
         // Privates
@@ -359,7 +382,7 @@ namespace Tuner
          */
         private void initialize_connectivity_monitoring ()
         {
-            network.set_online (NETMON.get_network_available ());
+            network.set_online (!work_offline && NETMON.get_network_available ());
             NETMON.network_changed.connect ((monitor) => {
                 check_online_status ();
             });
@@ -376,6 +399,9 @@ namespace Tuner
          */
         private void check_online_status ()
         {
+            if (work_offline)
+                return;     // the user chose to be offline; the network coming and going changes nothing
+
             bool network_available = NETMON.get_network_available ();
 
             // Clean up the prior network monitor task
@@ -398,7 +424,7 @@ namespace Tuner
                 _monitor_changed_id = Timeout.add_seconds ((uint) _has_started + 1, () =>
                 {
                     _monitor_changed_id = 0; // Reset timeout ID after scheduling
-                    network.set_online (NETMON.get_network_available ());
+                    network.set_online (!work_offline && NETMON.get_network_available ());
                     _has_started = true;
                     return Source.REMOVE;
                 });
