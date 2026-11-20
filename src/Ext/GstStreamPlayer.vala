@@ -36,6 +36,7 @@ namespace Tuner.Ext
 
         private dynamic Element playbin;
         private dynamic Element level;
+        private StreamRecorder _recorder = new StreamRecorder ();
 
 
         /**
@@ -53,7 +54,8 @@ namespace Tuner.Ext
             // playbin has no user-agent property of its own, so the HTTP source it creates sends
             // GStreamer's default "GStreamer souphttpsrc libsoup/x.y.z". Some stream servers answer
             // that with 403 Forbidden (seen with wz0liw.scahw.com.au), so identify as Tuner instead.
-            GLib.Signal.connect (playbin, "source-setup", (GLib.Callback) on_source_setup, null);
+            GLib.Signal.connect (playbin, "source-setup", (GLib.Callback) on_source_setup, _recorder);
+            _recorder.stopped_sig.connect ((error) => { recording_stopped_sig (error); });
 
             // The sound system's per-application mute shows up as playbin's `mute`. The notification can come from a
             // streaming thread, so it is read on the main loop
@@ -118,6 +120,7 @@ namespace Tuner.Ext
         /** @brief Stop playback and reset the pipeline. */
         public override bool stop_impl ()
         {
+            _recorder.stop ();
             playbin.set_state (Gst.State.NULL);
             return true;
         } // stop
@@ -174,6 +177,11 @@ namespace Tuner.Ext
          */
         private static void on_source_setup (Gst.Element pb, Gst.Element source, void* data)
         {
+            // Every new connection: the recorder follows the stream from its first byte, recording or not
+            var recorder = (StreamRecorder) data;
+            recorder.reset_stream ();
+            add_recorder_probe (source, recorder);
+
             var klass = (ObjectClass) source.get_type ().class_ref ();
             if (klass.find_property ("user-agent") == null)
                 return;
@@ -262,7 +270,10 @@ namespace Tuner.Ext
                 );
             }
             if (changed)
+            {
                 metadata_changed();
+                _recorder.track (stream_metadata.title);    // a new title: the recording starts a new file
+            }
         } // on_tag_message
 
 
@@ -359,6 +370,45 @@ namespace Tuner.Ext
             ((GLib.Object) playbin).get ("mute", out is_muted);
             update_muted (is_muted);
         } // refresh_muted
+
+
+        /** @brief Hands each buffer from the network source to the recorder. Static: the probe holds only the recorder. */
+        private static void add_recorder_probe (Gst.Element source, StreamRecorder recorder)
+        {
+            var pad = source.get_static_pad ("src");
+            if (pad == null)
+                return;
+            pad.add_probe (Gst.PadProbeType.BUFFER, (p, info) =>
+            {
+                var buffer = info.get_buffer ();
+                if (buffer != null)
+                {
+                    Gst.MapInfo map;
+                    if (buffer.map (out map, Gst.MapFlags.READ))
+                    {
+                        recorder.feed (map.data, p.get_current_caps ());
+                        buffer.unmap (map);
+                    }
+                }
+                return Gst.PadProbeReturn.OK;
+            });
+        } // add_recorder_probe
+
+
+        public override bool start_recording (string folder, string station_name, string? title)
+        {
+            _recorder.start (folder, station_name, title);
+            return true;
+        } // start_recording
+
+
+        public override void stop_recording ()
+        {
+            _recorder.stop ();
+        } // stop_recording
+
+
+        public override bool is_recording { get { return _recorder.is_recording; } }
 
 
         private bool bus_callback (Gst.Bus bus, Gst.Message message)

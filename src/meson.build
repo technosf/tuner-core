@@ -17,6 +17,7 @@ core_sources = files (
 
     'Ext/GstFader.vala',
     'Ext/GstStreamPlayer.vala',
+    'Ext/StreamRecorder.vala',
 
     'Coordinators/ConnectionCoordinator.vala',
     'Coordinators/HistoryRecorder.vala',

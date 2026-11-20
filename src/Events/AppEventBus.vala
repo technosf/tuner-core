@@ -73,6 +73,9 @@ namespace Tuner {
 		/** @brief Emitted about ten times a second while audio plays: the RMS level of the left and right channels, in dB (0 is full scale). A mono stream gives the same value twice. */
 		public signal void audio_level_sig (double left_db, double right_db);
 
+		/** @brief Recording started or stopped. `error` says why when it stopped by itself, else it is empty. */
+		public signal void recording_changed_sig (bool recording, string error);
+
 /**
 	 * @brief Emitted every second while a station is actively playing.
 	 *

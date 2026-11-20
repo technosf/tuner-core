@@ -54,6 +54,9 @@ namespace Tuner.Models
         /** @brief Emitted with the RMS level of the left and right channels, in dB, as the audio plays. */
         internal signal void levels_changed_sig (double left_db, double right_db);
 
+        /** @brief The recording ended by itself, with the reason. */
+        internal signal void recording_stopped_sig (string error);
+
         /** Signal emitted when a playback error occurs. */
         internal signal void playback_error_sig (string message);
 
@@ -88,6 +91,15 @@ namespace Tuner.Models
         public abstract bool stop_impl();
         public abstract bool crossfade_impl(StreamPlayer next_player, double target_volume);
         public abstract void set_volume_level_impl (double volume);
+
+        /** @brief Records the stream into the folder, one file per track; false if this player cannot record. */
+        public virtual bool start_recording (string folder, string station_name, string? title) { return false; }
+
+        /** @brief Stops recording. */
+        public virtual void stop_recording () {}
+
+        /** @brief True while recording. */
+        public virtual bool is_recording { get { return false; } }
 
 
         /**

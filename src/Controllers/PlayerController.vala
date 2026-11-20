@@ -341,6 +341,7 @@ public class Tuner.Controllers.PlayerController : GLib.Object
         _player.playback_error_sig.connect (on_player_error);
         _player.muted_changed_sig.connect (on_player_muted_changed);
         _player.levels_changed_sig.connect (on_player_levels_changed);
+        _player.recording_stopped_sig.connect (on_player_recording_stopped);
 
         on_player_state_changed (_player.play_state);
         on_player_metadata_changed ();
@@ -355,6 +356,12 @@ public class Tuner.Controllers.PlayerController : GLib.Object
         cancel_state_debounce ();
         if (_player != null)
         {
+            if (_player.is_recording)
+            {
+                _player.stop_recording ();
+                _events.recording_changed_sig (false, "");
+            }
+            _player.recording_stopped_sig.disconnect (on_player_recording_stopped);
             _player.play_state_changed_sig.disconnect (on_player_state_changed);
             _player.stream_metadata_changed_sig.disconnect (on_player_metadata_changed);
             _player.playback_error_sig.disconnect (on_player_error);
@@ -363,6 +370,51 @@ public class Tuner.Controllers.PlayerController : GLib.Object
         }
         _player = null;
     } // detach_player
+
+
+    private void on_player_recording_stopped (string error)
+    {
+        warning ("Recording stopped: %s", error);
+        _events.recording_changed_sig (false, error);
+    } // on_player_recording_stopped
+
+
+    /** @brief True while the playing stream is being recorded. */
+    public bool is_recording { get { return _player != null && _player.is_recording; } }
+
+
+    /** @brief A station plays, and its stream is not an HLS playlist, which cannot be recorded. */
+    public bool can_record
+    {
+        get
+        {
+            if (_player == null || _station == null || _player_state != StreamPlayer.State.PLAYING)
+                return false;
+            return !_player.stream_url.down ().contains (".m3u8");
+        }
+    } // can_record
+
+
+    /** @brief Records the playing station into the folder, one file per track. */
+    public bool start_recording (string folder)
+    {
+        if (!can_record || is_recording)
+            return false;
+        if (!_player.start_recording (folder, _station.name, _player.stream_metadata.title))
+            return false;
+        _events.recording_changed_sig (true, "");
+        return true;
+    } // start_recording
+
+
+    /** @brief Stops recording. */
+    public void stop_recording ()
+    {
+        if (!is_recording)
+            return;
+        _player.stop_recording ();
+        _events.recording_changed_sig (false, "");
+    } // stop_recording
 
 
     private void on_player_levels_changed (double left_db, double right_db)
@@ -389,6 +441,13 @@ public class Tuner.Controllers.PlayerController : GLib.Object
      */
     private void on_player_state_changed (StreamPlayer.State state)
     {
+        // Playback stopping (by hand, at the end of the stream or on an error) ends the recording
+        if ((state == StreamPlayer.State.STOPPED || state == StreamPlayer.State.STOPPED_ERROR) && _player != null)
+        {
+            if (_player.is_recording)
+                _player.stop_recording ();
+            _events.recording_changed_sig (false, "");
+        }
         if (state == StreamPlayer.State.PLAYING && _player != null)
             _events.muted_changed_sig (_player.muted);      // a new station starts with the state the sound system has for the app
         apply_player_state (state, false);

@@ -145,6 +145,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
             <summary>Show the audio level meter</summary>
             <description>If enabled, a small stereo level meter shows in the header bar while a station plays.</description>
         </key>
+        <key name="record-folder" type="s">
+            <default>''</default>
+            <summary>Recording folder</summary>
+            <description>Folder that recordings of streams are saved in, one file per track. Recording is available once a folder is chosen.</description>
+        </key>
         <key name="category-expanded-mask" type="u">
             <default>2</default>
             <summary>Source list expansion state</summary>

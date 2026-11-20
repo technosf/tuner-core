@@ -39,6 +39,7 @@ public class Tuner.Settings : GLib.Settings
     private const string SETTINGS_CATEGORY_EXPANDED_MASK = "category-expanded-mask";
     private const string SETTINGS_STATION_ROW_HEIGHT = "station-row-height";
     private const string SETTINGS_SHOW_LEVEL_METER = "show-level-meter";
+    private const string SETTINGS_RECORD_FOLDER = "record-folder";
 
     public bool auto_play { get; set; }
     public bool do_not_vote { get; set; }
@@ -61,6 +62,8 @@ public class Tuner.Settings : GLib.Settings
     /** @brief Height in pixels of each station in the station lists (56 to 80) */
     public int station_row_height { get; set; }
     public bool show_level_meter { get; set; }
+    /** @brief Folder recordings are saved in; empty until one is chosen */
+    public string record_folder { get; set; }
 
     private int _pos_x;
     private int _pos_y;
@@ -102,6 +105,7 @@ public class Tuner.Settings : GLib.Settings
         bind (SETTINGS_CATEGORY_EXPANDED_MASK, this, "category_expanded_mask", SettingsBindFlags.DEFAULT);
         bind (SETTINGS_STATION_ROW_HEIGHT, this, "station_row_height", SettingsBindFlags.DEFAULT);
         bind (SETTINGS_SHOW_LEVEL_METER, this, "show_level_meter", SettingsBindFlags.DEFAULT);
+        bind (SETTINGS_RECORD_FOLDER, this, "record_folder", SettingsBindFlags.DEFAULT);
 
         _pos_x = get_int(SETTINGS_POS_X);
         _pos_y = get_int(SETTINGS_POS_Y);
