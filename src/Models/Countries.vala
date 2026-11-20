@@ -20,8 +20,10 @@ namespace Tuner.Models {
      */
     public class Countries {
         
+        /** @brief The country names by code, made when first needed */
         public static HashMap<string, string> _map = null;
 
+        /** @brief The country names by code, in the current language */
         public static HashMap<string, string> map {
             get {
                 if (_map == null) {

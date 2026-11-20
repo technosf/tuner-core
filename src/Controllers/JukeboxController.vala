@@ -21,16 +21,23 @@ namespace Tuner.Controllers
 	 */
 	public class JukeboxController : GLib.Object
 	{
+		/** @brief After a playback error, the jukebox waits this long before it shuffles to another station */
 		private const uint PLAYBACK_ERROR_RETRY_DELAY_MS = 1500u;
 		private const uint STALL_TIMEOUT_MS = 20000u;  // A station that has not started playing after this long is skipped
 		private const uint MAX_BROKEN_SKIPS = 10u;   // Give up after this many broken stations in a row
 
+		/** @brief The application context, which plays the stations */
 		private AppContext _app;
+		/** @brief The directory, which picks the random stations */
 		private DirectoryController _directory;
 		private StationSet _random_stations;   // Long-lived: its offset advances on every shuffle
+		/** @brief The jukebox is on */
 		private bool _enabled = false;
+		/** @brief A shuffle is under way, so another is not started */
 		private bool _shuffle_in_progress = false;
+		/** @brief Shuffles after a playback error; 0 when not waiting */
 		private uint _error_retry_id = 0;
+		/** @brief Skips a station that has not started playing in time; 0 when not watching */
 		private uint _stall_id = 0;
 
 		/**

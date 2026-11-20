@@ -34,10 +34,13 @@ namespace Tuner.Models {
     public class Languages 
     {
         
+        /** @brief The locale the translated names were made for, so they are made again when it changes */
         private static string? current_locale = null;
 
+        /** @brief The language names in the current locale, by code, made when first needed */
         private static SortedMap<string,string>? _cached_translated_map = null;
 
+        /** @brief The language names in English, by code */
         private static SortedMap<string, string> _reference_map = null;
 
         // The map property initializes and returns a mapping of language codes to their translated names.

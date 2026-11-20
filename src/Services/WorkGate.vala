@@ -21,6 +21,7 @@ namespace Tuner.Services {
 		/** @brief True while the work is in progress */
 		public bool closed { get; private set; default = false; }
 
+		/** @brief Emitted when the gate opens, waking the queries waiting at it */
 		private signal void opened_sig ();
 
 

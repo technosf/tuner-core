@@ -43,25 +43,35 @@ public class Tuner.Services.StarStore : Object
 {
     // JSON file constants
     private const string FAVORITES_PROPERTY_APP = "app";
+    /** @brief The JSON property holding the file's name */
     private const string FAVORITES_PROPERTY_FILE = "file";
+    /** @brief The JSON property holding the file's schema version */
     private const string FAVORITES_PROPERTY_SCHEMA = "schema";
+    /** @brief The JSON property holding the starred stations */
     private const string FAVORITES_PROPERTY_STATIONS = "stations";
+    /** @brief The JSON property holding the saved searches */
     private const string FAVORITES_PROPERTY_SEARCHES = "searches";
     private const string STATION_PROPERTY_NOTE = "note";   // The user's note, saved with the station
 
     /** @brief Longest station note, in characters. */
     public const int NOTE_MAX_CHARS = 500;
 
+    /** @brief The schema version written to the file */
     private const string FAVORITES_SCHEMA_VERSION = "2.0";
 
+    /** @brief The event bus: stars changing and loading are announced on it */
     private AppEventBus _events;
+    /** @brief The station directory, for loading the starred stations by uuid */
     private DataProvider.API _provider;
 
     // M3U8 export constants
     private const string M3U8 = "#EXTM3U\n#EXTENC:UTF-8\n#PLAYLIST:Tuner\n";
+    /** @brief The M3U8 attribute that holds a station's uuid */
     private const string M3U8_UUID = "STATIONUUID"; 
     private const string M3U8_NOTE = "#TUNER-NOTE:";   // Followed by the escaped note, on the line after the station's media line
+    /** @brief Matches a station uuid */
     private const string UUID_REGEX = "([a-fA-Z0-9]{8}-[a-fA-Z0-9]{4}-[a-fA-Z0-9]{4}-[a-fA-Z0-9]{4}-[a-fA-Z0-9]{12})";
+    /** @brief The compiled UUID_REGEX */
     private  Regex uuid_regex;
 
     construct 
@@ -81,6 +91,7 @@ public class Tuner.Services.StarStore : Object
     private Gee.ArrayList<string> _starred_station_order = new Gee.ArrayList<string>(); ///< Persisted order of starred station UUIDs.
     private Gee.Set<string> _saved_searches = new HashSet<string> (); ///< Collection of saved searches.
     private Map<string,string> _notes = new HashMap<string, string> (); ///< The user's note for starred stations, by UUID.
+    /** @brief The starred stations have been read from the file */
     private bool _loaded = false;
 
     /** @brief Emitted once the starred stations have been read from the file */

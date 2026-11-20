@@ -60,42 +60,84 @@ namespace Tuner.Ext {
 
         // Crossfade timing state.
         private uint timeout_id = 0;
+        /** @brief The tail timer, which holds the outgoing stream quietly before it stops; 0 when not running */
         private uint tail_timeout_id = 0;
+        /** @brief The gate timer, which waits for silence, a beat or audio before the fade; 0 when not running */
         private uint gate_timeout_id = 0;
+        /** @brief The player fading out, or null for a fade-in */
         private GstStreamPlayer? from_player;
+        /** @brief The player fading in, or null for a fade-out */
         private GstStreamPlayer? to_player;
+        /** @brief The volume the incoming player ends at */
         private double target_volume = 0.5;
+        /** @brief How long a transition takes, unless the request says otherwise */
         private uint duration_ms = 1500;
+        /** @brief The time between volume steps */
         private uint interval_ms = 50;
+        /** @brief How far into the transition it is */
         private uint elapsed_ms = 0;
+        /** @brief The shape of the volume ramp */
         private FadeCurve curve = FadeCurve.LINEAR;
+        /** @brief Preroll the incoming player before it starts */
         private bool preroll_enabled = false;
+        /** @brief Hold the outgoing stream at a low level for a moment before it stops */
         private bool tail_enabled = false;
+        /** @brief Scale both volumes down during a crossfade so they never add up to more than 1.0 */
         private bool limiter_enabled = false;
+        /** @brief Wait for silence on the outgoing stream before the crossfade starts */
         private bool silence_gate_enabled = false;
+        /** @brief Wait for a beat on the outgoing stream before the crossfade starts */
         private bool beat_sync_enabled = false;
+        /** @brief Trim the streams' loudness towards a common level */
         private bool loudness_trim_enabled = false;
+        /** @brief How long the tail lasts */
         private uint tail_duration_ms = 1200;
+        /** @brief The tail's volume, as a fraction of the target volume */
         private double tail_level = 0.12;
+        /** @brief Quieter than this counts as silence, in dB */
         private double silence_threshold_db = -35.0;
+        /** @brief The longest the silence gate waits */
         private uint silence_gate_timeout_ms = 2000;
+        /** @brief The loudness the trim aims for, in dB */
         private double target_rms_db = -20.0;
+        /** @brief The most the trim changes a stream's loudness, either way, in dB */
         private double max_trim_db = 12.0;
+        /** @brief The longest the beat gate waits */
         private uint beat_window_ms = 2000;
+        /** @brief How often the beat gate looks at the level */
         private uint beat_poll_ms = 50;
+        /**
+         * @brief The incoming player's trim is applied once a fade-in ends, so its loudness does not jump during it
+         */
         private bool apply_trim_after_fade = false;
+        /** @brief The trim to apply once the fade-in ends, in dB */
         private double pending_trim_to_db = 0.0;
+        /** @brief When the incoming player's volume starts to rise */
         private FadeInMode fade_in_mode = FadeInMode.UNBUFFERED;
+        /** @brief The longest a waiting fade-in mode waits before it starts anyway */
         private uint fade_in_timeout_ms = 3000;
+        /** @brief What a new request does while a transition runs */
         private TransitionPolicy transition_policy = TransitionPolicy.CANCEL_AND_START;
+        /** @brief A transition is running */
         private bool in_transition = false;
+        /** @brief The latest request, kept to run once the current transition ends (QUEUE_LATEST) */
         private TransitionRequest? queued_request;
+        /** @brief The kind of the transition running */
         private TransitionKind active_kind = TransitionKind.CROSSFADE;
+        /** @brief The outgoing player of the transition running */
         private GstStreamPlayer? active_from_player;
+        /** @brief The incoming player of the transition running */
         private GstStreamPlayer? active_to_player;
+        /** @brief The outgoing player's volume when the transition started */
         private double active_from_volume_start = 0.0;
+        /** @brief The incoming player's volume when the transition started */
         private double active_to_volume_start = 0.0;
 
+        /**
+         * @brief Emitted when a transition ends: the incoming player is at its volume, or the outgoing one has stopped.
+         *
+         * @param player The player the transition was for
+         */
         public signal void fade_completed (GstStreamPlayer player);
 
         /**
@@ -332,6 +374,12 @@ namespace Tuner.Ext {
             start_fade_out ();
         }
 
+        /**
+         * @brief The volume ramp's shape at a point of the transition.
+         *
+         * @param t How far through, 0.0 to 1.0
+         * @return The ramp's value, 0.0 to 1.0
+         */
         private double apply_curve (double t) {
             if (t <= 0.0) {
                 return 0.0;
@@ -354,6 +402,9 @@ namespace Tuner.Ext {
             }
         }
 
+        /**
+         * @brief Starts a crossfade: the incoming player at zero, then the silence or beat gate if enabled, then the fade
+         */
         private void start_crossfade () {
             in_transition = true;
             to_player.set_volume_level (0.0);
@@ -386,6 +437,9 @@ namespace Tuner.Ext {
             }
         }
 
+        /**
+         * @brief Starts the volume ramp: plays the incoming player, sets the loudness trims, and steps the volumes until the duration is up
+         */
         private void begin_fade () {
             elapsed_ms = 0;
             in_transition = true;
@@ -452,6 +506,9 @@ namespace Tuner.Ext {
             });
         }
 
+        /**
+         * @brief Starts a fade-in once the incoming player is ready, as the fade-in mode says, or after the timeout
+         */
         private void start_fade_in_gate () {
             elapsed_ms = 0;
             in_transition = true;
@@ -490,6 +547,7 @@ namespace Tuner.Ext {
             });
         }
 
+        /** @brief Starts a fade-out, with the tail if enabled, then stops the player */
         private void start_fade_out () {
             in_transition = true;
             if (this.duration_ms == 0) {
@@ -522,6 +580,9 @@ namespace Tuner.Ext {
             });
         }
 
+        /**
+         * @brief Ends a transition: sets the final volumes and trims, stops the outgoing player, tells listeners, and runs a queued request
+         */
         private void finalize_fade () {
             if (from_player == null) {
                 if (to_player != null) {
@@ -553,11 +614,23 @@ namespace Tuner.Ext {
             }
         }
 
+        /**
+         * @brief Whether the level is loud enough to count as a beat.
+         *
+         * @param rms_db The level, in dB
+         * @return True on a beat
+         */
         private bool is_on_beat (double rms_db) {
             // Simple energy gate: treat strong RMS spikes as beat candidates.
             return rms_db > -18.0;
         }
 
+        /**
+         * @brief The trim that brings a stream towards the target loudness, within the maximum.
+         *
+         * @param rms_db The stream's level, in dB
+         * @return The trim, in dB
+         */
         private double compute_trim_db (double rms_db) {
             if (rms_db <= -90.0) {
                 return 0.0;
@@ -609,6 +682,12 @@ namespace Tuner.Ext {
             }
         }
 
+        /**
+         * @brief Applies the transition policy to a new request.
+         *
+         * @param request The request
+         * @return True if it should start now
+         */
         private bool prepare_transition (TransitionRequest request) {
             if (!in_transition) {
                 cancel ();
@@ -635,6 +714,7 @@ namespace Tuner.Ext {
             }
         }
 
+        /** @brief Runs the queued request, if there is one */
         private void consume_queued_request () {
             if (queued_request == null) {
                 return;
@@ -658,21 +738,40 @@ namespace Tuner.Ext {
         }
     }
 
+    /** @brief The kinds of transition */
     private enum TransitionKind {
         CROSSFADE,
         FADE_IN,
         FADE_OUT
     }
 
+    /** @brief A transition request, kept while another transition runs */
     private class TransitionRequest : GLib.Object {
+        /** @brief The kind of transition */
         public TransitionKind kind { get; construct; }
+        /** @brief The outgoing player, or null */
         public GstStreamPlayer? from_player { get; construct; }
+        /** @brief The incoming player, or null */
         public GstStreamPlayer? to_player { get; construct; }
+        /** @brief The volume the incoming player ends at */
         public double target_volume { get; construct; }
+        /** @brief How long the transition takes, if has_duration */
         public uint duration_ms { get; construct; }
+        /** @brief Whether the request gave its own duration */
         public bool has_duration { get; construct; }
+        /** @brief The time between volume steps */
         public uint interval_ms { get; construct; }
 
+        /**
+         * @brief Makes a request; the static methods below make each kind.
+         *
+         * @param kind The kind
+         * @param from_player The outgoing player, or null
+         * @param to_player The incoming player, or null
+         * @param target_volume The volume the incoming player ends at
+         * @param duration_ms How long it takes, or null for the fader's own duration
+         * @param interval_ms The time between volume steps
+         */
         private TransitionRequest (TransitionKind kind, GstStreamPlayer? from_player, GstStreamPlayer? to_player, double target_volume, uint? duration_ms, uint interval_ms) {
             Object (
                 kind: kind,

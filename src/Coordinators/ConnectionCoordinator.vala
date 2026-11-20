@@ -34,10 +34,14 @@ namespace Tuner.Coordinators {
 		/** @brief The longest wait between tries */
 		private const uint RETRY_MAX_S = 30;
 
+		/** @brief The application context: whether the network is up */
 		private AppContext _app;
+		/** @brief The event bus: the connection state is announced on it */
 		private AppEventBus _events;
+		/** @brief The station directory, whose servers are tried */
 		private DataProvider.API _provider;
 
+		/** @brief Follows the network going and coming back; 0 when not connected */
 		private ulong _connectivity_handler_id = 0;
 		private bool _proving      = false;   // A server choice is under way
 		private bool _prove_again  = false;   // The network came back during a choice: choose again at once
@@ -183,6 +187,11 @@ namespace Tuner.Coordinators {
 		} // ~ConnectionCoordinator
 
 
+		/**
+		 * @brief Tries the directory again after a wait.
+		 *
+		 * @param wait_s The wait, in seconds
+		 */
 		private void schedule_retry (uint wait_s)
 		{
 			cancel_retry ();
@@ -202,6 +211,7 @@ namespace Tuner.Coordinators {
 		} // schedule_retry
 
 
+		/** @brief Cancels a retry that is waiting */
 		private void cancel_retry ()
 		{
 			if (_retry_id != 0)

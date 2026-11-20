@@ -18,13 +18,20 @@ namespace Tuner.Coordinators {
 	 */
 	public class PlaybackRecoveryCoordinator : GLib.Object
 	{
+		/** @brief The application context */
 		private AppContext _app;
+		/** @brief The event bus: the connection and the player state */
 		private AppEventBus _events;
+		/** @brief The player, which is restarted */
 		private PlayerController _player;
+		/** @brief The settings: whether to restart after an outage */
 		private Settings _settings;
 
+		/** @brief A station was playing when the network went, so it is restarted when it comes back */
 		private bool _was_playing_before_offline = false;
+		/** @brief Follows the network going and coming back; 0 when not connected */
 		private ulong _connectivity_handler_id = 0;
+		/** @brief Follows the player state; 0 when not connected */
 		private ulong _player_state_handler_id = 0;
 
 

@@ -35,7 +35,9 @@ namespace Tuner.Services.DBus
 
 	const string ServerName     = "org.mpris.MediaPlayer2.io.github.tuner_labs.tuner";
 	const string ServerPath     = "/org/mpris/MediaPlayer2";
+	/** @brief The MPRIS service has been set up, so it is set up only once */
 	private bool is_initialized = false;
+	/** @brief The application context the D-Bus objects are given once the bus name is acquired */
 	private AppContext? _application = null;
 
 	/**
@@ -96,6 +98,7 @@ namespace Tuner.Services.DBus
 	 */
 	public class MediaPlayer : Object, DBus.IMediaPlayer2
 	{
+		/** @brief The application context: the window and quitting */
 		private AppContext _app;
 
 		/**
@@ -133,52 +136,61 @@ namespace Tuner.Services.DBus
 			});
 		}
 
+		/** @brief Quit is supported */
 		public bool can_quit {
 			get {
 				return true;
 			}
 		}
 
+		/** @brief Raise is supported */
 		public bool can_raise {
 			get {
 				return true;
 			}
 		}
 
+		/** @brief Tuner has no track list */
 		public bool has_track_list {
 			get {
 				return false;
 			}
 		}
 
+		/** @brief The desktop file's basename: the application id */
 		public string desktop_entry {
 			owned get {
 				return AppConstants.ID;
 			}
 		}
 
+		/** @brief The name clients show */
 		public string identity {
 			owned get {
 				return "Tuner";
 			}
 		}
 
+		/** @brief No URI schemes: OpenUri is not supported */
 		public string[] supported_uri_schemes {
 			owned get {
 				return {};     // OpenUri is not supported
 			}
 		}
 
+		/** @brief The audio types Tuner plays */
 		public string[] supported_mime_types {
 			owned get {
 				return {"audio/mp3","audio/aac","audio/x-vorbis+ogg","audio/x-flac","audio/x-wav","audio/x-m4a","audio/mpeg"};
 			}
 		}
 
+		/** @brief Never full screen; setting it does nothing */
 		public bool fullscreen {
 			get { return false; }
 			set { }     // Fullscreen is not supported
 		}
+		/** @brief Full screen is not supported */
 		public bool can_set_fullscreen {
 			get {
 				return false;
@@ -192,24 +204,38 @@ namespace Tuner.Services.DBus
 	 */
 	public class MediaPlayerPlayer : Object, DBus.IMediaPlayer2Player
 	{
+		/** @brief The station playing, or null */
 		[DBus (visible = false)]
 		private Station _station;
+		/** @brief Playing, Paused or Stopped, as clients are told */
 		private string _playback_status                       = "Stopped";
+		/** @brief The track title clients show */
 		private string _current_title                         = "";
+		/** @brief The artist clients show: the station's name, or Tuner */
 		private string _current_artist                        = "Tuner";
 		private MprisArtwork _artwork;                                      // Chooses the artwork clients show
+		/** @brief Coalesces metadata updates; 0 when none is waiting */
 		private uint _update_metadata_source                  = 0;
+		/** @brief Coalesces property change notifications; 0 when none is waiting */
 		private uint _send_property_source                    = 0;
+		/** @brief The track id when nothing is playing */
 		private const string NO_TRACK = "/org/mpris/MediaPlayer2/TrackList/NoTrack";
+		/** @brief Each station's track id starts with this, followed by its uuid */
 		private const string TRACK_PATH_PREFIX = "/io/github/tuner_labs/tuner/station/";
+		/** @brief The metadata clients are given */
 		private HashTable<string,Variant> _metadata           = new HashTable<string,Variant> (str_hash, str_equal);
+		/** @brief Properties changed since the last notification; null when none */
 		private HashTable<string,Variant> _changed_properties = null;
 
+		/** @brief The D-Bus connection the object is registered on */
 		[DBus (visible = false)]
 		public unowned DBusConnection conn { get; construct set; }
 
+		/** @brief The interface the property notifications are for */
 		private const string INTERFACE_NAME = "org.mpris.MediaPlayer2.Player";
+		/** @brief The application context: offline state and the history */
 		private AppContext _app;
+		/** @brief The player */
 		private PlayerController _player;
 
 		/**
@@ -315,6 +341,7 @@ namespace Tuner.Services.DBus
 		} // MediaPlayerPlayer
 
 
+		/** @brief Builds the metadata (track id, title, artist, art) and tells clients what changed */
 		private void update_metadata ()
 		{
 			//  debug ("DBus metadata requested");
@@ -461,6 +488,7 @@ namespace Tuner.Services.DBus
 			//  debug ("DBus OpenUri() requested");
 		}
 
+		/** @brief Playing, Paused or Stopped */
 		public string playback_status {
 			owned get {
 				return _playback_status;
@@ -476,6 +504,7 @@ namespace Tuner.Services.DBus
 			trigger_metadata_update ();
 		}
 
+		/** @brief None: a stream does not loop */
 		public string loop_status {
 			owned get {
 				return "None";
@@ -487,26 +516,36 @@ namespace Tuner.Services.DBus
 			get { return 1.0; }
 			set { }
 		}
+		/** @brief The jukebox is on */
 		private bool _shuffle = false;
+		/** @brief What can_go_next was when clients were last told */
 		private bool _last_can_go_next = false;
+		/** @brief What can_go_previous was when clients were last told */
 		private bool _last_can_go_previous = false;
+		/** @brief Whether the jukebox is on: Next then picks a random station */
 		public bool shuffle {
 			get { return _shuffle; }
 		}
 
+		/** @brief The metadata of the station and track playing */
 		public HashTable<string, Variant>? metadata {
 			owned get {
 				return _metadata;
 			}
 		}
+		/** @brief The player's volume, 0.0 to 1.0 */
 		public double volume {
 			get { return _player.volume; }
 			set { _player.volume = double.min (double.max (value, 0.0), 1.0); }
 		}
+		/** @brief Always 0: a stream has no position */
 		public int64 position { get; }
+		/** @brief Always normal speed */
 		public double minimum_rate { get { return 1.0; } }
+		/** @brief Always normal speed */
 		public double maximum_rate { get { return 1.0; } }
 
+		/** @brief Next works while online: it starts or advances the jukebox */
 		public bool can_go_next {
 			get {
 				// Next starts or advances the jukebox, which needs a connection
@@ -514,6 +553,7 @@ namespace Tuner.Services.DBus
 			}
 		}
 
+		/** @brief Previous works while online and there is an earlier, different station to go back to */
 		public bool can_go_previous {
 			get {
 				// There has to be an earlier, different station to go back to
@@ -521,20 +561,24 @@ namespace Tuner.Services.DBus
 			}
 		}
 
+		/** @brief Play works when there is a station to play */
 		public bool can_play {
 			get {
 				//  debug ("CanPlay() requested");
 				return _player.can_play ();
 			}
 		}
+		/** @brief Pause is always allowed: it stops the stream */
 		public bool can_pause {
 			get {
 				// Pause stops the stream
 				return true;
 			}
 		}
+		/** @brief A stream cannot seek */
 		public bool can_seek {  get; }
 
+		/** @brief Clients may always control the player */
 		public bool can_control {
 			get {
 				//  debug ("CanControl() requested");
@@ -542,6 +586,7 @@ namespace Tuner.Services.DBus
 			}
 		}
 
+		/** @brief Updates the metadata soon, coalescing several requests into one */
 		private void trigger_metadata_update ()
 		{
 			if (_update_metadata_source != 0)
@@ -559,6 +604,12 @@ namespace Tuner.Services.DBus
 			});
 		}
 
+		/**
+		 * @brief Queues a property change to tell clients about, sent soon with any others.
+		 *
+		 * @param property The property's D-Bus name
+		 * @param val Its new value
+		 */
 		private void queue_property_for_notification (string property, Variant val)
 		{
 			if (_changed_properties == null)
@@ -574,6 +625,11 @@ namespace Tuner.Services.DBus
 			}
 		}
 
+		/**
+		 * @brief Tells clients about the queued property changes.
+		 *
+		 * @return False, so the idle source ends
+		 */
 		private bool send_property_change ()
 		{
 			if (_changed_properties == null)
@@ -612,6 +668,12 @@ namespace Tuner.Services.DBus
 			return false;
 		}
 
+		/**
+		 * @brief A one-element string array, or an empty one, for metadata fields that are lists.
+		 *
+		 * @param text The text, or null
+		 * @return The array
+		 */
 		private static string[] get_simple_string_array (string? text)
 		{
 			if (text == null)

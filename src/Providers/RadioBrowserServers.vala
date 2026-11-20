@@ -29,9 +29,13 @@ namespace Tuner.Providers {
 		/** @brief The server to fall back on when fewer than two are known */
 		public const string RESERVE = "de2.api.radio-browser.info";
 
+		/** @brief The DNS SRV service name of the API servers */
 		private const string SRV_SERVICE  = "api";
+		/** @brief The DNS SRV protocol of the API servers */
 		private const string SRV_PROTOCOL = "tcp";
+		/** @brief The domain the API servers are listed under */
 		private const string SRV_DOMAIN   = "radio-browser.info";
+		/** @brief The path of the server list on an API server */
 		private const string SERVERS_PATH = "/json/servers";
 
 

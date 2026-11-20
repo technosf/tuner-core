@@ -33,11 +33,16 @@ public errordomain SourceError {
 public class Tuner.Controllers.DirectoryController : Object
 {
 
+    /** @brief The most stations a directory query asks for */
     private const uint DIRECTORY_LIMIT = 41;
 
+    /** @brief The station directory */
     private DataProvider.API _provider;
+    /** @brief The starred stations */
     private StarStore _star_store;
+    /** @brief The starred stations have been loaded */
     private bool _loaded = false;
+    /** @brief Whether the network is usable */
     private NetworkState _network;
 
 	/**
@@ -391,12 +396,19 @@ public class Tuner.Controllers.DirectoryController : Object
  */
 public class Tuner.StationSet : Object
 {
+	/** @brief How far into the results the next page starts */
 	private uint _offset    = 0;
+	/** @brief How many stations a page holds */
 	private uint _page_size = 20;
+	/** @brief There may be more pages */
 	private bool _more      = true;
+	/** @brief The query */
 	private DataProvider.SearchParams _params;
+	/** @brief The station directory */
 	private DataProvider.API _provider;
+	/** @brief The starred stations, so stations from the directory come back starred */
 	private StarStore _star_store;
+	/** @brief Whether the network is usable */
 	private NetworkState _network;
 
     /**

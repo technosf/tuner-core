@@ -43,6 +43,7 @@ public abstract class Tuner.Models.Favicon : Object
 
     // Largest favicon download kept; a bigger one is treated as a failure
     private const int MAX_FAVICON_BYTES = 2 * 1024 * 1024;
+    /** @brief The download is read this many bytes at a time */
     private const int READ_CHUNK_BYTES = 16 * 1024;
 
 
@@ -84,6 +85,7 @@ public abstract class Tuner.Models.Favicon : Object
     // Privates
     // ----------------------------------------------------------
     
+    /** @brief The parsed favicon URL */
     private Uri _favicon_uri;
     private int _favicon_loaded = 0;  // Indicates the number of load attempts the favicon from cache or internet
 

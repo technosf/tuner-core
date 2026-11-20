@@ -743,7 +743,21 @@ void test_player_does_not_play_offline ()
     spin (800);
 
     check (rig.controller.player_state == StreamPlayer.State.STOPPED, "stays STOPPED offline");
-    check (rig.current.stops >= 1, "the player was stopped");
+    check (rig.current.plays == 0, "the player is never started offline, so nothing buffered is heard");
+}
+
+void test_player_stops_when_going_offline ()
+{
+    var rig = new PlayerRig ();
+    rig.controller.play_station (make_station ("uuid-1", "One"));
+    spin (800);
+    check (rig.controller.player_state == StreamPlayer.State.PLAYING, "playing");
+
+    int stops = rig.current.stops;
+    rig.network.set_online (false);
+    check (rig.current.stops == stops + 1, "going offline stops the player");
+    check (rig.controller.player_state == StreamPlayer.State.STOPPED, "now STOPPED");
+    check (rig.states[rig.states.size - 1] == StreamPlayer.State.STOPPED, "and says so, so the play time stops");
 }
 
 void test_player_play_pause_toggles ()
@@ -1264,6 +1278,30 @@ void test_usage_votes_when_a_station_is_starred ()
     check (rig.provider.votes.size == 2, "a vote every time it is starred");
 }
 
+void test_usage_votes_once_for_a_starred_station_played ()
+{
+    var rig = new UsageRig ();
+    var starred = make_station ("usage-5", "Usage Five");
+    starred.starred = true;
+    var plain = make_station ("usage-6", "Usage Six");
+    var other = make_station ("usage-7", "Usage Seven");
+    other.starred = true;
+
+    rig.state (plain, StreamPlayer.State.PLAYING);
+    check (rig.provider.votes.size == 0, "no vote for a station that is not starred");
+
+    rig.state (starred, StreamPlayer.State.PLAYING);
+    check (rig.provider.votes.size == 1 && rig.provider.votes[0] == "usage-5", "a vote the first time a starred station plays");
+
+    rig.state (plain, StreamPlayer.State.PLAYING);
+    rig.state (starred, StreamPlayer.State.PLAYING);
+    check (rig.provider.votes.size == 1, "only once a session");
+
+    rig.player.events.station_starred_sig (other);
+    rig.state (other, StreamPlayer.State.PLAYING);
+    check (rig.provider.votes.size == 2, "a station starred this session is not voted for again when it plays");
+}
+
 void test_startup_chooses_starred_stations ()
 {
     var rig = new StartRig ();
@@ -1591,6 +1629,7 @@ int main (string[] args)
 
     Test.add_func ("/player/plays-a-station", test_player_plays_a_station);
     Test.add_func ("/player/offline", test_player_does_not_play_offline);
+    Test.add_func ("/player/stops-going-offline", test_player_stops_when_going_offline);
     Test.add_func ("/player/play-pause", test_player_play_pause_toggles);
     Test.add_func ("/player/crossfade", test_player_crossfades_between_stations);
     Test.add_func ("/player/failure", test_player_reports_a_failure);
@@ -1617,6 +1656,7 @@ int main (string[] args)
     Test.add_func ("/usage/click", test_usage_clicks_when_a_new_station_plays);
     Test.add_func ("/usage/do-not-vote", test_usage_does_nothing_when_voting_is_off);
     Test.add_func ("/usage/vote", test_usage_votes_when_a_station_is_starred);
+    Test.add_func ("/usage/vote-starred-play", test_usage_votes_once_for_a_starred_station_played);
     Test.add_func ("/startup/starred", test_startup_chooses_starred_stations);
     Test.add_func ("/startup/autoplay", test_autoplay_waits_for_the_connection_then_plays_once);
     Test.add_func ("/startup/autoplay-off", test_autoplay_does_nothing_when_it_is_off);

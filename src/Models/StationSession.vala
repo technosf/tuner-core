@@ -100,6 +100,7 @@ namespace Tuner.Models
 	public class StationSession : GLib.Object
 	{
 		private HashMap<string, StationRecord> _records = new HashMap<string, StationRecord>();   // stationuuid -> record
+		/** @brief How many stations have failed to play this session */
 		private int _broken_count = 0;
 		private StationRecord? _current = null;        // record of the station playing now, if any
 		private int64 _play_seconds_closed = 0;        // session total of ended intervals

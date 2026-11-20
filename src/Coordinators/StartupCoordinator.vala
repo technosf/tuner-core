@@ -41,14 +41,20 @@ namespace Tuner.Coordinators {
 			DONE        // Started: the flow runs once per session
 		}
 
+		/** @brief The application context: the player and the presentation layer */
 		private AppContext _app;
+		/** @brief The event bus: the connection state */
 		private AppEventBus _events;
+		/** @brief The settings: auto-play, the last station and starting on the starred stations */
 		private Settings _settings;
+		/** @brief The directory, which loads the last station by uuid */
 		private DirectoryController _directory;
 		private uint _jingle_timeout_id = 0;        // The limit on how long auto-play waits for the jingle
 		private string? _jingle_uri;               // The sound played at start-up, or null for none
 
+		/** @brief How far auto-play has got */
 		private Autoplay _autoplay = Autoplay.IDLE;
+		/** @brief Follows the connection state until auto-play has run; 0 when not listening */
 		private ulong _state_handler_id = 0;
 		private GLib.Object? _jingle = null;      // The jingle player while it is playing
 		private bool _jingle_busy = false;        // The jingle is due or playing: auto-play waits
@@ -236,6 +242,7 @@ namespace Tuner.Coordinators {
 		} // autoplay_last_station
 
 
+		/** @brief Stops following the connection state */
 		private void stop_listening()
 		{
 			if (_state_handler_id > 0)

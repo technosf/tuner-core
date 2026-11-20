@@ -20,11 +20,16 @@ namespace Tuner.Ext
      */
     public class GstStreamPlayer :  StreamPlayer
     {
+        /** @brief Print the path of metadata through the player, for debugging */
         private const bool TRACE_METADATA_PATH = false;
 
+        /** @brief The fader every player shares, made when first needed */
         private static GstFader? shared_fader;
+        /** @brief How long transitions take */
         private static uint default_fade_duration_ms = 1500;
+        /** @brief The time between volume steps of a transition */
         private static uint default_fade_interval_ms = 50;
+        /** @brief The shape of the volume ramps */
         private static GstFader.FadeCurve default_fade_curve = GstFader.FadeCurve.LINEAR;
 
 
@@ -34,8 +39,11 @@ namespace Tuner.Ext
         /** @brief Optional per-stream trim in dB (positive/negative). */
         public double trim_db { get; private set; default = 0.0; }
 
+        /** @brief The GStreamer pipeline that plays the stream */
         private dynamic Element playbin;
+        /** @brief Measures the audio level, ten times a second */
         private dynamic Element level;
+        /** @brief Records the stream; it follows the stream from its first byte, recording or not */
         private StreamRecorder _recorder = new StreamRecorder ();
 
 
@@ -395,6 +403,14 @@ namespace Tuner.Ext
         } // add_recorder_probe
 
 
+        /**
+         * @brief Records the stream into the folder, one file per track.
+         *
+         * @param folder The folder
+         * @param station_name The station's name, for the file names
+         * @param title The track title now, or null
+         * @return True
+         */
         public override bool start_recording (string folder, string station_name, string? title)
         {
             _recorder.start (folder, station_name, title);
@@ -402,15 +418,24 @@ namespace Tuner.Ext
         } // start_recording
 
 
+        /** @brief Stops recording and closes the file */
         public override void stop_recording ()
         {
             _recorder.stop ();
         } // stop_recording
 
 
+        /** @brief True while recording */
         public override bool is_recording { get { return _recorder.is_recording; } }
 
 
+        /**
+         * @brief Handles the pipeline's messages: errors, end of stream, state changes, tags and levels.
+         *
+         * @param bus The pipeline's bus
+         * @param message The message
+         * @return True, to keep watching
+         */
         private bool bus_callback (Gst.Bus bus, Gst.Message message)
         {
             switch (message.type)
@@ -449,6 +474,12 @@ namespace Tuner.Ext
         } // bus_callback
 
 
+        /**
+         * @brief A tag's value as text.
+         *
+         * @param value The value
+         * @return The text, or null for a type it cannot show
+         */
         private string? value_to_tag_string (GLib.Value? value)
         {
             if (value == null)
@@ -539,6 +570,23 @@ namespace Tuner.Ext
         } // apply_trim
 
 
+        /**
+         * @brief Stops every stream a transition is using: a station fading out after a station change keeps playing
+         * on its own until the fade ends, so going offline stops it here. Each stop sets its pipeline to NULL, which
+         * drops whatever audio it had buffered.
+         */
+        public static void stop_all_transitions ()
+        {
+            if (shared_fader != null)
+                shared_fader.cancel_and_stop (null);
+        } // stop_all_transitions
+
+
+        /**
+         * @brief The shared fader, made with the defaults when first needed.
+         *
+         * @return The fader
+         */
         private static GstFader get_fader ()
         {
             if (shared_fader == null)
@@ -550,6 +598,11 @@ namespace Tuner.Ext
         } // get_fader
 
 
+        /**
+         * @brief Sets the fader's duration, curve and interval to the defaults.
+         *
+         * @param fader The fader
+         */
         private static void apply_fade_defaults (GstFader fader)
         {
             fader.set_duration_ms (default_fade_duration_ms);

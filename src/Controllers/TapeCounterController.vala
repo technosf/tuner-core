@@ -24,11 +24,17 @@ namespace Tuner.Controllers
 	{
 		private const uint MILESTONE_SECONDS = 606; // per-station play time: 10 mins plus 1% - the radio index counts after 10 minutes. Pauses when play stops, resets on station change
 
+		/** @brief The event bus: the player state, and the ticks it sends */
 		private AppEventBus _events;
+		/** @brief The history, whose playing entry the ticks add time to */
 		private History _history;
+		/** @brief The session, which keeps each station's play time */
 		private StationSession _session;
+		/** @brief The one-second timer; 0 when stopped */
 		private uint _timer_id = 0;
+		/** @brief The station playing, or null */
 		private Station _station = null;
+		/** @brief The counter is running: a station is playing */
 		private bool _active = false;
 		private string? _station_uuid = null;	// station the milestone count belongs to
 		private int64 _station_base = 0;	// that station's session play seconds when it became current

@@ -35,15 +35,19 @@ namespace Tuner.Services
 		private const double LATENCY_WEIGHT   = 0.2;     // most a slow server can lose in score
 		private const int64  COOLDOWN_US      = 300000000LL;   // 5 minutes
 
+		/** @brief How well a server has been answering */
 		private class Health : GLib.Object
 		{
 			public double rate = 1.0;          // success rate, 0..1
 			public double latency_ms = 0.0;    // 0 = not measured yet
+			/** @brief How many results the rate and latency are made from */
 			public uint   samples = 0u;
 			public int64  bad_until = 0LL;     // monotonic time (us) the cool-down ends; 0 = not retired
 		}
 
+		/** @brief The servers, in the order they were added */
 		private ArrayList<string> _servers = new ArrayList<string>();
+		/** @brief Each server's health, by server */
 		private HashMap<string, Health> _health = new HashMap<string, Health>();
 
 
@@ -232,6 +236,12 @@ namespace Tuner.Services
 		} // better
 
 
+		/**
+		 * @brief A server's score: its success rate, less a penalty for latency.
+		 *
+		 * @param health The server's health
+		 * @return The score; higher is better
+		 */
 		private double score(Health health)
 		{
 			double latency = health.latency_ms > MAX_LATENCY_MS ? MAX_LATENCY_MS : health.latency_ms;

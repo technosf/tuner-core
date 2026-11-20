@@ -15,59 +15,107 @@
  */
 public class Tuner.Settings : GLib.Settings 
 {  
+    /** @brief GSettings key of the setting "Auto-play last station" */
     private const string SETTINGS_AUTO_PLAY = "auto-play";
+    /** @brief GSettings key of the setting "Do not participate in Station voting" */
     private const string SETTINGS_DO_NOT_VOTE = "do-not-vote";
+    /** @brief GSettings key of the setting "Last played station" */
     private const string SETTINGS_LAST_PLAYED_STATION = "last-played-station";
+    /** @brief GSettings key of the setting "Horizontal position" */
     private const string SETTINGS_POS_X = "pos-x";
+    /** @brief GSettings key of the setting "Vertical position" */
     private const string SETTINGS_POS_Y = "pos-y";
+    /** @brief GSettings key of the setting "Open to the Starred Stations view" */
     private const string SETTINGS_START_ON_STARRED = "start-on-starred";
+    /** @brief GSettings key of the setting "Play startup sound" */
     private const string SETTINGS_STARTUP_JINGLE = "startup-jingle";
+    /** @brief GSettings key of the setting "Show stream info when playing" */
     private const string SETTINGS_STREAM_INFO = "stream-info";
+    /** @brief GSettings key of the setting "Faster cycling through stream info" */
     private const string SETTINGS_STREAM_INFO_FAST = "stream-info-fast";
+    /** @brief GSettings key of the setting "Stream metadata image popup" */
     private const string SETTINGS_STREAM_INFO_IMAGE_POPUP = "stream-info-image-popup";
+    /** @brief GSettings key of the setting "Keep the image popup behind" */
     private const string SETTINGS_STREAM_INFO_IMAGE_POPUP_STAY_BACK = "stream-info-image-popup-stay-back";
+    /** @brief GSettings key of the setting "Shrink metadata title dynamically" */
     private const string SETTINGS_STREAM_INFO_DYNAMIC_SHRINK = "stream-info-dynamic-shrink";
+    /** @brief GSettings key of the setting "Theme mode" */
     private const string SETTINGS_THEME_MODE = "theme-mode";
+    /** @brief GSettings key of the setting "Display Language" */
     private const string SETTINGS_LANGUAGE = "language";
+    /** @brief GSettings key of the setting "Volume control" */
     private const string SETTINGS_VOLUME = "volume";
+    /** @brief GSettings key of the setting "Window height" */
     private const string SETTINGS_WINDOW_HEIGHT = "window-height";
+    /** @brief GSettings key of the setting "Window width" */
     private const string SETTINGS_WINDOW_WIDTH = "window-width";
+    /** @brief GSettings key of the setting "Restart playing after a network interuption" */
     private const string SETTINGS_PLAY_RESTART = "play-restart";
+    /** @brief GSettings key of the setting "Keep playing when the window is closed" */
     private const string SETTINGS_PLAY_IN_BACKGROUND = "play-in-background";
+    /** @brief GSettings key of the setting "Keep the computer awake while playing" */
     private const string SETTINGS_INHIBIT_SLEEP = "inhibit-sleep";
+    /** @brief GSettings key of the setting "Save all hearted tracks for All Time" */
     private const string SETTINGS_SAVE_ALL_TIME_HEARTED = "save-all-time-hearted";
+    /** @brief GSettings key of the setting "Source list expansion state" */
     private const string SETTINGS_CATEGORY_EXPANDED_MASK = "category-expanded-mask";
+    /** @brief GSettings key of the setting "Station row height" */
     private const string SETTINGS_STATION_ROW_HEIGHT = "station-row-height";
+    /** @brief GSettings key of the setting "Show the audio level meter" */
     private const string SETTINGS_SHOW_LEVEL_METER = "show-level-meter";
+    /** @brief GSettings key of the setting "Recording folder" */
     private const string SETTINGS_RECORD_FOLDER = "record-folder";
 
+    /** @brief Auto-play last station */
     public bool auto_play { get; set; }
+    /** @brief Do not participate in Station voting */
     public bool do_not_vote { get; set; }
+    /** @brief Last played station */
     public string last_played_station { get; set; }
+    /** @brief Open to the Starred Stations view */
     public bool start_on_starred { get; set; }
+    /** @brief Play startup sound */
     public bool startup_jingle { get; set; }
+    /** @brief Show stream info when playing */
     public bool stream_info { get; set; }
+    /** @brief Faster cycling through stream info */
     public bool stream_info_fast { get; set; }
+    /** @brief Stream metadata image popup */
     public bool stream_info_image_popup { get; set; }
+    /** @brief Keep the image popup behind */
     public bool stream_info_image_popup_stay_back { get; set; }
+    /** @brief Shrink metadata title dynamically */
     public bool stream_info_dynamic_shrink { get; set; }
+    /** @brief Theme mode */
     public string theme_mode { get; set; }
+    /** @brief Display Language */
     public string language { get; set; }
+    /** @brief Volume control */
     public double volume { get; set; }
+    /** @brief Restart playing after a network interuption */
     public bool play_restart { get; set; }
+    /** @brief Keep playing when the window is closed */
     public bool play_in_background { get; set; }
+    /** @brief Keep the computer awake while playing */
     public bool inhibit_sleep { get; set; }
+    /** @brief Save all hearted tracks for All Time */
     public bool save_all_time_hearted { get; set; }
+    /** @brief Source list expansion state */
     public uint category_expanded_mask { get; set; }
     /** @brief Height in pixels of each station in the station lists (56 to 80) */
     public int station_row_height { get; set; }
+    /** @brief Show the audio level meter */
     public bool show_level_meter { get; set; }
     /** @brief Folder recordings are saved in; empty until one is chosen */
     public string record_folder { get; set; }
 
+    /** @brief The saved window position, x */
     private int _pos_x;
+    /** @brief The saved window position, y */
     private int _pos_y;
+    /** @brief The saved window height */
     private int _window_height;
+    /** @brief The saved window width */
     private int _window_width;
 
     /** 

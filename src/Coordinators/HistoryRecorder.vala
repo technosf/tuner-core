@@ -23,7 +23,9 @@ namespace Tuner.Coordinators
      */
     public class HistoryRecorder : GLib.Object
     {
+        /** @brief The history the tracks go into */
         private History _history;
+        /** @brief The player, whose metadata announces the tracks */
         private PlayerController _player;
 
 

@@ -19,6 +19,7 @@ namespace Tuner
         /** @brief Environment variable gettext reads to choose the language */
         public const string ENV_LANG = "LANGUAGE";
 
+        /** @brief The locales Tuner has translations for, found when first needed */
         private static Gee.TreeSet<string>? _found = null;
 
 
@@ -35,6 +36,11 @@ namespace Tuner
         } // found
 
 
+        /**
+         * @brief Finds the locales that have Tuner translations installed.
+         *
+         * @return The locale codes
+         */
         private static Gee.TreeSet<string> scan ()
         {
             var locales = new Gee.TreeSet<string> ();

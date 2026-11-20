@@ -7,6 +7,7 @@ using Gee;
 
 namespace Tuner.Models.Genre {
 
+    /** @brief Every tag the sidebar's sections list, lower case, filled when first needed */
     private static Set<string> PREDEFINED;
 
     /**
@@ -26,6 +27,7 @@ namespace Tuner.Models.Genre {
         return PREDEFINED.contains(genre);
     }
 
+    /** @brief The Genres section of the sidebar */
     public  const string[] GENRES = {
         "Blues",
         "Classical",
@@ -43,6 +45,7 @@ namespace Tuner.Models.Genre {
         "Soul"
         };   
 
+    /** @brief The Subgenres section of the sidebar */
     public  const string[] SUBGENRES = {
         "Alternative",
         "Ambient", 
@@ -92,6 +95,7 @@ namespace Tuner.Models.Genre {
         "Contemporary"
     };         
         
+    /** @brief The Talk, News, Sport section of the sidebar */
     public  const string[] TALK = 
     {   "AM"
         ,"Comedy"

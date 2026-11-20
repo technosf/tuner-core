@@ -130,6 +130,7 @@ public class Tuner.Models.Station : Favicon
         Use get_starred_since() / get_last_played() for the DateTime values.
     */
     private DateTime? _starred_since = null;
+    /** @brief When the station was last played, or null */
     private DateTime? _last_played = null;
 
     /** @brief When the station was first starred, or null. */
@@ -150,6 +151,7 @@ public class Tuner.Models.Station : Favicon
         owned get { return _last_played != null ? _last_played.format_iso8601 () : ""; }
     }
 
+    /** @brief The station is starred */
     private bool _starred;
     /** @property {bool} starred - Indicates if the station is starred. Only set by Favorites*/
     public bool starred { 
@@ -185,6 +187,7 @@ public class Tuner.Models.Station : Favicon
 
     public bool is_in_index;    // Indicates if the station is in the provider index
     public bool is_up_to_date;  // Indicates if the station is up-to-date with the provider index
+    /** @brief Why the station is not up to date with the index, for its tooltip */
     public string up_to_date_difference = _("Station no longer in the index");
     
 
@@ -215,6 +218,13 @@ public class Tuner.Models.Station : Favicon
         return new DateTime.from_iso8601(text.strip(), null);   // null when unparseable
     } // read_saved_time
 
+    /**
+     * @brief Whether two times fall on the same local calendar day.
+     *
+     * @param left One time
+     * @param right The other
+     * @return True if they do
+     */
     private bool is_same_calendar_day(DateTime left, DateTime right)
     {
         return left.get_year() == right.get_year()

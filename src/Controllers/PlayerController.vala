@@ -21,6 +21,7 @@ using Tuner.Services;
  */
 public class Tuner.Controllers.PlayerController : GLib.Object 
 {
+    /** @brief Print the path of metadata through the player, for debugging */
     private const bool TRACE_METADATA_PATH = false;
 
     /** @brief Makes the stream player for a URL. The default makes the GStreamer player; tests supply a fake. */
@@ -29,31 +30,48 @@ public class Tuner.Controllers.PlayerController : GLib.Object
     /** @brief Says whether the machine has a network connection; tests give their own so they do not depend on the machine */
     public delegate bool NetworkProbe ();
 
+    /**
+     * @brief How long the player must stay out of PLAYING before the app shows it, so short buffering does not flicker
+     */
     private const uint PLAYING_STATE_DEBOUNCE_MS = 1000;
 
+    /** @brief True when the last play attempt failed */
     public bool play_error { get { return _play_error; } }
+    /** @brief Why the last play attempt failed, or null */
     public string? play_error_message { get { return _play_error_message; } }
 
 
     /** The error received when playing, if any */
     private bool _play_error = false;
+    /** @brief The error message received when playing, if any */
     private string? _play_error_message = null;
 
     
+    /** @brief The stream player of the station playing, or null */
     private StreamPlayer? _player;
+    /** @brief The station playing, or null */
     private Station _station; 
     //private StreamMetadata _metadata;
     private StreamPlayer.State _player_state = StreamPlayer.State.STOPPED;
+    /** @brief The state the player last reported */
     private StreamPlayer.State _last_play_state = StreamPlayer.State.STOPPED;
+    /** @brief The volume, kept for the next player */
     private double _volume_cache = 0.5;
+    /** @brief Waits before a state away from PLAYING is shown; 0 when not waiting */
     private uint _debounce_state_id = 0;
 
 
+    /** @brief The event bus */
     private AppEventBus _events;
+    /** @brief The settings: the volume and the last station */
     private Settings _settings;
+    /** @brief Which stations failed to play this session */
     private StationSession _session;
+    /** @brief Whether the network is usable */
     private NetworkState _network;
+    /** @brief Makes the stream players, or null for the GStreamer player */
     private PlayerFactory? _player_factory;
+    /** @brief Says whether the machine has a network, or null to ask the desktop */
     private NetworkProbe? _network_probe;
 
 
@@ -75,9 +93,40 @@ public class Tuner.Controllers.PlayerController : GLib.Object
         _settings = settings;
         _session = session;
         _network = network;
+        _network.changed.connect (on_network_changed);
         _player_factory = (owned) player_factory;
         _network_probe = (owned) network_probe;
     } // PlayerController
+
+
+    /**
+     * @brief Going offline (the network went, or the user chose to work offline) stops the station at once.
+     *
+     * A stream can go on playing from its buffer, or over a connection that is still open, after the app has gone
+     * offline; offline nothing plays, so the play time stops too. Stopping a GStreamer player sets its pipeline to
+     * NULL, which drops the audio it has buffered, so nothing cached is heard either.
+     *
+     * @param online The new network state.
+     */
+    private void on_network_changed (bool online)
+    {
+        if (online)
+            return;
+
+        // A station still fading out from a station change plays on its own: stop it, and the fade, too
+        Tuner.Ext.GstStreamPlayer.stop_all_transitions ();
+        if (_player == null)
+            return;
+        if (_player_state == StreamPlayer.State.STOPPED || _player_state == StreamPlayer.State.STOPPED_ERROR)
+            return;
+
+        cancel_state_debounce ();
+        bool was_recording = _player.is_recording;
+        _player.stop ();
+        player_state = StreamPlayer.State.STOPPED;
+        if (was_recording)
+            _events.recording_changed_sig (false, "");
+    } // on_network_changed
 
 
     /** Whether the machine reports a network. This can lag behind the network state the app keeps. */
@@ -207,6 +256,7 @@ public class Tuner.Controllers.PlayerController : GLib.Object
     /** How long further station requests are ignored after one is accepted, so stations do not pile up. */
     public const uint STATION_CHANGE_SETTLE_MS = 1200u;
 
+    /** @brief Set while a station change settles, so further requests are ignored */
     private bool _changing_station = false;
 
 
@@ -277,7 +327,7 @@ public class Tuner.Controllers.PlayerController : GLib.Object
 		Timeout.add (500, () =>
 		// Wait a half of a second to play the station to help flush metadata
 		{
-            if (_player != null)
+            if (_player != null && !_network.is_offline)      // offline nothing plays, not even what is buffered
 			    _player.play ();
 			return Source.REMOVE;
 		});
@@ -305,6 +355,8 @@ public class Tuner.Controllers.PlayerController : GLib.Object
                     _player.stop ();
                 break;
             default:
+                if (_network.is_offline)
+                    break;                  // offline nothing plays
                 clear_play_error ();
                 if (_player != null)
                     _player.play ();
@@ -372,6 +424,11 @@ public class Tuner.Controllers.PlayerController : GLib.Object
     } // detach_player
 
 
+    /**
+     * @brief The recording stopped by itself: tells the window why.
+     *
+     * @param error Why
+     */
     private void on_player_recording_stopped (string error)
     {
         warning ("Recording stopped: %s", error);
@@ -417,6 +474,12 @@ public class Tuner.Controllers.PlayerController : GLib.Object
     } // stop_recording
 
 
+    /**
+     * @brief Passes the audio levels on to the window.
+     *
+     * @param left_db The left channel, in dB
+     * @param right_db The right channel, in dB
+     */
     private void on_player_levels_changed (double left_db, double right_db)
     {
         _events.audio_level_sig (left_db, right_db);

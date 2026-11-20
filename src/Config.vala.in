@@ -10,8 +10,11 @@
  * 
  */
  
+/** @brief The gettext domain of the core's strings */
 public const string GETTEXT_PACKAGE = @GETTEXT_PACKAGE@;
+/** @brief Where the translations are installed */
 public const string LOCALEDIR = @LOCALEDIR@;
+/** @brief The core's version */
 public const string VERSION = @VERSION@;
 
 namespace Tuner

@@ -80,14 +80,23 @@ public class Tuner.Models.StreamMetadata : GLib.Object
 
     // Major metadata fields as proporties
     public string all_tags { get; private set; default = ""; }
+    /** @brief The track title the stream announces */
     public string title { get; private set; default = ""; }
+    /** @brief The artist, when the stream gives one */
     public string artist { get; private set; default = ""; }
+    /** @brief The URL of an image the stream points to, or "" */
     public string image { get; private set; default = ""; }
+    /** @brief The genre the stream gives */
     public string genre { get; private set; default = ""; }
+    /** @brief The station's home page, from the stream */
     public string homepage { get; private set; default = ""; }
+    /** @brief The codec, bitrate and channels */
     public string audio_info { get; private set; default = ""; }
+    /** @brief The organization and location the stream gives */
     public string org_loc { get; private set; default = ""; }
+    /** @brief The track number or name, when the stream gives one */
     public string track { get; private set; default = ""; }
+    /** @brief All the metadata as readable lines, for the metadata popover */
     public string pretty_print { get; private set; default = ""; }
 
     // Internal storage for metadata key value pairs, keyed by tag name
@@ -254,6 +263,12 @@ public class Tuner.Models.StreamMetadata : GLib.Object
     } // get_image_url
 
 
+    /**
+     * @brief Whether the text looks like a web address.
+     *
+     * @param text The text
+     * @return True for an http or https URL
+     */
     private static bool is_web_address (string text)
     {
         var lower = text.down ();

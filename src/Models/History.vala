@@ -17,11 +17,17 @@ namespace Tuner.Models
 	 */
 	public class HistoryEntry : GLib.Object
 	{
+		/** @brief The station the track played on */
 		public Station station { get; private set; }
+		/** @brief The track title the station announced */
 		public string title { get; private set; default = ""; }
+		/** @brief The track is hearted */
 		public bool hearted { get; private set; default = false; }
+		/** @brief When the track started, in local time */
 		public DateTime played_at { get; private set; }
+		/** @brief How many seconds the track has played */
 		public int played_seconds { get; private set; default = 0; }
+		/** @brief The track is playing now, so playback ticks add to its time */
 		public bool playing { get; private set; default = false; }
 
 
@@ -134,9 +140,25 @@ namespace Tuner.Models
 	 */
 	public class History : GLib.Object
 	{
+		/**
+		 * @brief Emitted when an entry is added.
+		 *
+		 * @param entry The entry
+		 */
 		public signal void entry_added_sig(HistoryEntry entry);
+		/**
+		 * @brief Emitted when an entry is removed.
+		 *
+		 * @param entry The entry
+		 */
 		public signal void entry_removed_sig(HistoryEntry entry);
+		/**
+		 * @brief Emitted when an entry changes: its title, heart or playing state.
+		 *
+		 * @param entry The entry
+		 */
 		public signal void entry_changed_sig(HistoryEntry entry);
+		/** @brief Emitted when the history is cleared */
 		public signal void cleared_sig();
 
 
@@ -157,19 +179,26 @@ namespace Tuner.Models
 			return builder.str;
 		} // build_clipboard_text
 
+		/** @brief The entries, oldest first */
 		private Gee.List<HistoryEntry> _entries = new Gee.ArrayList<HistoryEntry>();
+		/** @brief The newest entry, or null */
 		private HistoryEntry _last_entry = null;
 
+		/** @brief The entries, oldest first */
 		public Gee.List<HistoryEntry> entries
 		{
 			get { return _entries; }
 		}
 
+		/** @brief The newest entry, or null */
 		public HistoryEntry last_entry
 		{
 			get { return _last_entry; }
 		}
 
+		/**
+		 * @brief How many station runs the history has: the first station, plus one for each change to another station
+		 */
 		public int station_change_count
 		{
 			get
@@ -193,6 +222,7 @@ namespace Tuner.Models
 			}
 		}
 
+		/** @brief How many different tracks (station and title) the history has */
 		public int distinct_track_count
 		{
 			get
@@ -210,6 +240,7 @@ namespace Tuner.Models
 			}
 		}
 
+		/** @brief How many entries are hearted */
 		public int hearted_track_count
 		{
 			get
@@ -224,6 +255,7 @@ namespace Tuner.Models
 			}
 		}
 
+		/** @brief The seconds played, over all entries */
 		public int total_played_seconds
 		{
 			get
@@ -431,12 +463,20 @@ namespace Tuner.Models
 		} // get_hearted_history_lines
 
 
+		/**
+		 * @brief A key for a track: its station's uuid and its title.
+		 *
+		 * @param station The station
+		 * @param title The title
+		 * @return The key
+		 */
 		private string create_track_key(Station station, string title)
 		{
 			return station.stationuuid + "\n" + title;
 		} // create_track_key
 
 
+		/** @brief Removes the newest entry, and tells listeners */
 		private void remove_last()
 		{
 			if (_last_entry == null)
@@ -449,6 +489,7 @@ namespace Tuner.Models
 		} // remove_last
 
 
+		/** @brief Marks the newest entry as no longer playing, and tells listeners */
 		private void stop_last_entry_playback()
 		{
 			if (_last_entry == null || !_last_entry.playing)

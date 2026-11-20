@@ -27,23 +27,30 @@ namespace Tuner.Ext
      */
     public class StreamRecorder : GLib.Object
     {
+        /** @brief Where the stream is in the ICY layout: audio, the metadata length byte, or the metadata itself */
         private enum Icy { AUDIO, LENGTH, META }
 
         /** @brief The recording ended by itself (an error, or a stream that cannot be recorded). On the main loop */
         public signal void stopped_sig (string error);
 
+        /** @brief Keeps the streaming thread and the main loop apart */
         private GLib.Mutex _lock = GLib.Mutex ();
 
         // The stream: metadata layout, followed from its first byte
         private int _metaint = -1;          // -1: not known yet; 0: no interleaved metadata
+        /** @brief Where in the ICY layout the next byte is */
         private Icy _icy = Icy.AUDIO;
         private int _left = 0;              // bytes left in the current audio run or metadata block
 
         // The recording
         private bool _recording = false;
+        /** @brief The folder the files go in */
         private string _folder = "";
+        /** @brief The station's name, the start of each file name */
         private string _station = "";
+        /** @brief The track title, for the next file's name */
         private string _title = "";
+        /** @brief The file being written, or null */
         private GLib.FileOutputStream? _out = null;
         private string? _format = null;     // "mp3", "aac", "ogg", "flac", or null until seen
         private bool _split = false;        // close the file at the next frame (the track changed)
@@ -60,6 +67,7 @@ namespace Tuner.Ext
         } // reset_stream
 
 
+        /** @brief True while recording */
         public bool is_recording
         {
             get
@@ -178,6 +186,13 @@ namespace Tuner.Ext
         // Writing (the lock is held)
         // ------------------------------------------------------------
 
+        /**
+         * @brief Writes audio to the file, opening a new one at the first frame when there is none or the track changed.
+         *
+         * @param data The bytes
+         * @param start Where the audio starts in them
+         * @param length How many bytes of audio
+         */
         private void write_audio (uint8[] data, int start, int length)
         {
             if (!_recording || length <= 0)
@@ -220,6 +235,13 @@ namespace Tuner.Ext
         } // write_audio
 
 
+        /**
+         * @brief Writes bytes to the file; a failure stops the recording.
+         *
+         * @param data The bytes
+         * @param start Where to start
+         * @param length How many
+         */
         private void write_bytes (uint8[] data, int start, int length)
         {
             if (_out == null || length <= 0)
@@ -231,11 +253,17 @@ namespace Tuner.Ext
             }
             catch (GLib.Error e)
             {
+                // TRANSLATORS: %s is the error from the system, such as "No space left on device"
                 fail (_("Recording stopped: %s").printf (e.message));
             }
         } // write_bytes
 
 
+        /**
+         * @brief Opens a new file, named after the station, the title and the time.
+         *
+         * @return True if it opened
+         */
         private bool open_file ()
         {
             string ext = _format != null && _format != "unknown" ? _format : "stream";
@@ -251,12 +279,14 @@ namespace Tuner.Ext
             }
             catch (GLib.Error e)
             {
+                // TRANSLATORS: The first %s is the recording folder, the second the error from the system
                 fail (_("Cannot record to %s: %s").printf (_folder, e.message));
                 return false;
             }
         } // open_file
 
 
+        /** @brief Closes the file, if one is open */
         private void close_file ()
         {
             if (_out == null)
@@ -273,6 +303,11 @@ namespace Tuner.Ext
         } // close_file
 
 
+        /**
+         * @brief Stops the recording and tells listeners why, on the main loop.
+         *
+         * @param error Why
+         */
         private void fail (string error)
         {
             _recording = false;

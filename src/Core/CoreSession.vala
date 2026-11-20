@@ -36,11 +36,17 @@ namespace Tuner
         // Services
         // ----------------------------------------------------------
 
+        /** @brief The event bus that carries app-level events between the core and the presentation layer */
         public AppEventBus events { get { return _events; } }
+        /** @brief Which stations failed to play this session */
         public StationSession session { get { return _session; } }
+        /** @brief The tracks played this session */
         public History history { get { return _history; } }
+        /** @brief Plays stations and follows their streams */
         public PlayerController player { get { return _player; } }
+        /** @brief The jukebox, which picks random stations */
         public JukeboxController jukebox { get { return _jukebox; } }
+        /** @brief Whether the station directory can be used: offline, connecting or ready */
         public ConnectionCoordinator connection { get { return _connection; } }
 
         /** @brief Application settings */
@@ -67,12 +73,15 @@ namespace Tuner
         /** @brief Cancellable for online processes (cancelled while offline) */
         public Cancellable offline_cancel { get { return network.cancellable; } }
 
+        /** @brief Per-user cache folder, or null if it could not be created */
         public string? cache_dir { get { return _cache_dir; } }
 
         /** @brief Per-user data folder, or null if it could not be created */
         public string? data_dir { get; private set; }
 
+        /** @brief True while offline: no network, or the user chose to work offline */
         public bool is_offline { get { return network.is_offline; } }
+        /** @brief True while online */
         public bool is_online { get { return network.is_online; } }
 
         /**
@@ -83,7 +92,7 @@ namespace Tuner
         private bool _work_offline = false;     // a field, not a private setter: that would clash with set_work_offline in C
 
 
-        /** @brief Turns working offline on or off. Off goes online again at once if the network is there. */
+        /** @brief Turns working offline on or off. Off goes online again at once if the network is there, choosing a directory server afresh. */
         public void set_work_offline (bool offline)
         {
             if (offline == _work_offline)
@@ -95,6 +104,14 @@ namespace Tuner
                 Source.remove (_monitor_changed_id);
                 _monitor_changed_id = 0;
             }
+            // Back online by choice: choose a directory server afresh, as at start-up, rather than going on with the
+            // one chosen before. Forgotten before going online, so the connection goes through CONNECTING to READY
+            if (!offline)
+            {
+                var radio = provider as Tuner.Providers.RadioBrowser;
+                if (radio != null)
+                    radio.forget_server ();
+            }
             network.set_online (!offline && NETMON.get_network_available ());
         } // set_work_offline
 
@@ -103,26 +120,46 @@ namespace Tuner
         // Privates
         // ----------------------------------------------------------
 
+        /** @brief The desktop's network monitor */
         private static NetworkMonitor NETMON = NetworkMonitor.get_default ();
 
+        /** @brief The presentation layer */
         private Host _host;
+        /** @brief The application id, which names the cache and data folders */
         private string _app_id;
+        /** @brief The event bus */
         private AppEventBus _events;
+        /** @brief Which stations failed to play this session */
         private StationSession _session;
+        /** @brief The session history */
         private History _history;
+        /** @brief The player */
         private PlayerController _player;
+        /** @brief The jukebox */
         private JukeboxController _jukebox;
+        /** @brief Works out whether the station directory can be used */
         private ConnectionCoordinator _connection;
+        /** @brief Restarts playback after a network outage, when that preference is on */
         private PlaybackRecoveryCoordinator _playback_recovery_coordinator;
+        /** @brief Counts station clicks and votes for the directory, unless the user opted out */
         private UsageTrackingCoordinator _usage_tracking_coordinator;
+        /** @brief Adds tracks to the history as stations announce them */
         private HistoryRecorder _history_recorder;
+        /** @brief Per-user cache folder, or null */
         private string? _cache_dir;
+        /** @brief Waits for the network to settle before going online; 0 when not waiting */
         private uint _monitor_changed_id = 0;
+        /** @brief The first online check has run, so later ones wait a second for the network to settle */
         private bool _has_started = false;
+        /** @brief The services (choosing a directory server, MPRIS) have been started */
         private bool _services_started = false;
+        /** @brief start() has run */
         private bool _started = false;
+        /** @brief Loads the starred stations and saved searches once the connection is ready; 0 when done */
         private ulong _directory_handler_id = 0;
+        /** @brief Runs the start-up flows: the jingle, starting on the starred stations, and auto-play */
         private StartupCoordinator? _startup_coordinator = null;
+        /** @brief The JSON-GLib warning filter is installed, so it is installed once */
         private static bool _log_filter_installed = false;
 
 
@@ -271,12 +308,27 @@ namespace Tuner
         } // play_station_by_uuid_async
 
 
+        /**
+         * @brief Asks the presentation layer to play a station, as if chosen in its window.
+         *
+         * @param station The station
+         */
         public void play_station_in_ui (Station station) { _host.play_station_in_ui (station); }
 
+        /** @brief Asks the presentation layer to bring its window to the front */
         public void present_window () { _host.present_window (); }
 
+        /** @brief Asks the presentation layer to show the starred stations */
         public void choose_starred_stations () { _host.choose_starred_stations (); }
 
+        /**
+         * @brief Asks the presentation layer to render an icon to a PNG file, for MPRIS.
+         *
+         * @param resource The icon's resource path
+         * @param size_px The size
+         * @param png_path Where the PNG goes
+         * @return True if it was rendered
+         */
         public bool render_icon (string resource, int size_px, string png_path)
         {
             return _host.render_icon (resource, size_px, png_path);

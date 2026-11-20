@@ -45,11 +45,15 @@ namespace Tuner.Services {
 		private const int64 REFRESH_INTERVAL_US = 600000000LL;     // list refreshed at most every 10 minutes
 		private const int MIN_SERVERS           = 2;               // fewer than this and the reserve list is added
 
+		/** @brief The servers found, and how well each answers */
 		private ServerPool _pool;
+		/** @brief Whether the network is usable */
 		private NetworkState _network;
+		/** @brief Looks the servers up: DNS, then the server list */
 		private ServerFinder _finder;
 		private string? _fixed_servers;       // Colon-separated servers given up front, or null
 		private string? _reserve_servers;     // Colon-separated servers to add when too few are known, or null
+		/** @brief When the list was last refreshed, in monotonic microseconds; 0 for never */
 		private int64 _last_refresh = 0LL;
 
 

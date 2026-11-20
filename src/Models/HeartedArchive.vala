@@ -19,8 +19,11 @@ namespace Tuner.Models
 	 */
 	public class ArchivedTrack : GLib.Object
 	{
+		/** @brief The station's uuid; empty for tracks saved by older versions */
 		public string station_uuid { get; set; default = ""; }
+		/** @brief The station's name */
 		public string station_name { get; set; default = ""; }
+		/** @brief The track title */
 		public string title { get; set; default = ""; }
 
 		/** @brief When the track started playing, seconds since the Unix epoch. */
@@ -56,18 +59,24 @@ namespace Tuner.Models
 		/** @brief Oldest tracks are dropped beyond this many, to keep the settings store small. */
 		public const int MAX_TRACKS = 2000;
 
+		/** @brief The settings key the tracks are kept in */
 		private const string SETTINGS_KEY = "all-time-hearted";
+		/** @brief The settings value's type: an array of rows */
 		private const string VARIANT_TYPE = "a(sssxi)";
+		/** @brief A row's type: station uuid, station name, title, played-at, played seconds */
 		private const string ROW_TYPE = "(sssxi)";
 
 		/** @brief Emitted when tracks are added, removed or cleared (not for play-time ticks). */
 		public signal void changed_sig();
 
+		/** @brief The settings, which keep the tracks */
 		private Tuner.Settings _settings;
+		/** @brief The tracks, oldest first */
 		private Gee.ArrayList<ArchivedTrack> _tracks = new Gee.ArrayList<ArchivedTrack>();
 
 		// Stored track for each History entry hearted this session, so later edits follow the entry.
 		private Gee.HashMap<HistoryEntry, ArchivedTrack> _live = new Gee.HashMap<HistoryEntry, ArchivedTrack>();
+		/** @brief The tracks have changed since they were last saved */
 		private bool _dirty = false;
 
 		// Session entries whose stored track the user deleted: not re-added while they stay hearted.

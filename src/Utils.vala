@@ -44,8 +44,11 @@ namespace Tuner {
      */
     public class UserAgent : Object
     {
+        /** @brief The application's version, for the User-Agent */
         private static string _app_version = AppConstants.APP_VERSION;
+        /** @brief How the app was packaged (flatpak, native...), for the User-Agent; empty when not set */
         private static string _packaging = "";
+        /** @brief The User-Agent, built when first needed */
         private static string? _cached = null;
 
         /**

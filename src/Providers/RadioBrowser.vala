@@ -44,24 +44,30 @@ namespace Tuner.Providers {
                         use uuids and countrycode (not the legacy id/country fields) for lookups, hidebroken=true.
     */
     private const int    RBI_API_SUPPORTED_VERSION = 1;
+    /** @brief The scheme of the API's URLs */
     private const string RBI_SCHEME     = "https";
     private const string RBI_CACHE_BUSTER = "nocache";   // query parameter, value differs on every request
 
     // A catalogue query is tried this many times. radio-browser.info often drops the first connection with
     // "connection reset", and the server list can hold a single server, so a retry may go to the same server.
     private const int  MAX_QUERY_ATTEMPTS   = 3;
+    /** @brief The wait before a failed query is tried again */
     private const uint QUERY_RETRY_DELAY_MS = 300u;
 
     /** @brief The character radio-browser uses between tags in tagList=; left unencoded in query text */
     private const string TAG_SEPARATOR = ",";
 
+    /** @brief The path of the server statistics: station and tag counts, and the API version */
     private const string RBI_STATS      = "/json/stats";
 
     // RB Queries
     private const string RBI_STATION    = "/json/url/";    // + stationuuid
+    /** @brief The path of the station search */
     private const string RBI_SEARCH     = "/json/stations/search";
     private const string RBI_VOTE       = "/json/vote/";   // + stationuuid
+    /** @brief The path of the stations-by-uuid lookup */
     private const string RBI_UUID       = "/json/stations/byuuid";
+    /** @brief The path of the tag list */
     private const string RBI_TAGS       = "/json/tags";
     
 
@@ -76,7 +82,11 @@ namespace Tuner.Providers {
      */
     public class RadioBrowser : Object, API, ServerProber 
     {
+        /**
+         * @brief The server's health score when it is chosen; a failure costs DEGRADE_COST, a success earns a point back
+         */
         private const int DEGRADE_CAPITAL = 100;
+        /** @brief What a failed query costs the server's health score; below zero another server is chosen */
         private const int DEGRADE_COST = 7;
 
         private const int PROBE_CANDIDATES = 3;           // servers probed when choosing
@@ -86,12 +96,19 @@ namespace Tuner.Providers {
 
         // Finds the servers, and chooses the one in use from them
         private ServerDirectory _servers;
+        /** @brief Chooses the server in use, from those the directory found */
         private ServerSelector _selector;
+        /** @brief Whether the network is usable */
         private NetworkState _network;
+        /**
+         * @brief The server's health score: failures lower it, successes raise it, and below zero another server is chosen
+         */
         private int _degrade = DEGRADE_CAPITAL;
         private int _available_stations = 1000;     // default guess
         private int _available_tags = 1000;     // default guess
+        /** @brief The API version the server supports, from its statistics; 0 when not known */
         private int _api_supported_version = 0;          // From /json/stats "supported_version", 0 = unknown
+        /** @brief The server's software version, from its statistics */
         private string _api_software_version = "unknown"; // From /json/stats "software_version"
 
 
@@ -104,8 +121,10 @@ namespace Tuner.Providers {
         } // name
 
 
+        /** @brief The provider's status: whether it is usable */
         public Status status { get; protected set; }
 
+        /** @brief The last data error, or null */
         public DataError? last_data_error { get; set; }
 
 		/**
@@ -164,6 +183,7 @@ namespace Tuner.Providers {
             return @"$(RBI_CACHE_BUSTER)=$now";
         } // cache_buster
 
+        /** @brief The last cache-busting number used, so each request's URL differs */
         private static int64 _cache_serial = 0;
 
 
@@ -235,6 +255,18 @@ namespace Tuner.Providers {
             _gate.open();
             return ok;
         } // initialize_async
+
+
+        /**
+         * @brief Forgets the server in use, so the next initialize_async() chooses one again (probing the servers
+         * afresh). Does nothing while a choice is running.
+         */
+        public void forget_server ()
+        {
+            if (_gate.closed)
+                return;
+            status = DataProvider.API.Status.NOT_AVAILABLE;
+        } // forget_server
 
 
         /**

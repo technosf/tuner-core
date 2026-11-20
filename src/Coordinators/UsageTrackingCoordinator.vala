@@ -19,16 +19,25 @@ namespace Tuner.Coordinators {
 	 */
 	public class UsageTrackingCoordinator : GLib.Object
 	{
+		/** @brief The settings: whether the user takes part in voting */
 		private Settings _settings;
+		/** @brief The event bus: the player state and stars */
 		private AppEventBus _events;
+		/** @brief The station directory, which counts the clicks and votes */
 		private DataProvider.API _provider;
+		/** @brief Which stations have been counted this session */
 		private StationSession _session;
 
+		/** @brief Follows the player state, to count a click when a station plays; 0 when not connected */
 		private ulong _player_state_handler_id = 0;
+		/** @brief Follows stars, to vote for a station when it is starred; 0 when not connected */
 		private ulong _starred_handler_id = 0;
 
 		/** @brief The station that played last in this session: replaying it (resume, buffering) is not a new click */
 		private string _last_played_uuid = "";
+
+		/** @brief The stations voted for this session, by uuid: a starred station gets one vote when it first plays */
+		private Gee.HashSet<string> _voted = new Gee.HashSet<string> ();
 
 
 		/**
@@ -75,11 +84,12 @@ namespace Tuner.Coordinators {
 
 
 		/**
-		 * @brief Handles player-state transitions for provider click tracking.
+		 * @brief Handles player-state transitions for provider click and vote tracking.
 		 *
 		 * A click is sent each time a station starts playing that was not the last station played in this
 		 * session, if vote tracking is enabled. Resuming or re-buffering the same station is not a new play;
-		 * going to another station and back is.
+		 * going to another station and back is. A starred station is also voted for the first time it plays
+		 * in the session.
 		 *
 		 * @param station Station associated with the state transition.
 		 * @param state New player state.
@@ -92,8 +102,29 @@ namespace Tuner.Coordinators {
 			bool new_station = station.stationuuid != _last_played_uuid;
 			_last_played_uuid = station.stationuuid;
 
-			if (new_station && !_settings.do_not_vote)
+			if (_settings.do_not_vote)
+				return;
+
+			if (new_station)
 				send_click(station);
+
+			// A starred station also gets a vote, once a session, the first time it plays (not if it was starred,
+			// and so voted for, earlier in this session)
+			if (station.starred && !_voted.contains(station.stationuuid))
+				send_vote(station);
+		}
+
+
+		/**
+		 * @brief Sends a vote for the station, and remembers it was voted for this session.
+		 *
+		 * @param station The station.
+		 */
+		private void send_vote(Station station)
+		{
+			_provider.vote(station.stationuuid);
+			station.votes++;
+			_voted.add(station.stationuuid);
 		}
 
 
@@ -107,8 +138,7 @@ namespace Tuner.Coordinators {
 			if (_settings.do_not_vote)
 				return;
 
-			_provider.vote(station.stationuuid);
-			station.votes++;
+			send_vote(station);
 		}
 
 

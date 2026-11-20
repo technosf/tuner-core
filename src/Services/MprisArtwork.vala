@@ -13,6 +13,9 @@ using Tuner.Models;
 
 namespace Tuner.Services.DBus {
 
+	/** @brief Draws an icon from the app resources to a PNG file; supplied by the presentation layer. */
+	public delegate bool IconRenderer (string resource, int size_px, string png_path);
+
 	/**
 	 * @brief Chooses the artwork address that MPRIS clients (the desktop's media controls) show.
 	 *
@@ -21,14 +24,15 @@ namespace Tuner.Services.DBus {
 	 * MPRIS clients read artwork from an address, not from inside the app, so each stock icon is drawn to a
 	 * PNG in the cache folder the first time it is needed.
 	 */
-	/** @brief Draws an icon from the app resources to a PNG file; supplied by the presentation layer. */
-	public delegate bool IconRenderer (string resource, int size_px, string png_path);
-
 	public class MprisArtwork : Object
 	{
+		/** @brief The stock artwork: the tuner */
 		private const string ICON_RESOURCE         = "/io/github/tuner_labs/tuner/icons/tuner:tuner-on.svg";
+		/** @brief The stock artwork in jukebox mode */
 		private const string JUKEBOX_ICON_RESOURCE = "/io/github/tuner_labs/tuner/icons/tuner:jukebox.svg";
+		/** @brief The artwork after a playback error */
 		private const string ERROR_ICON_RESOURCE   = "/io/github/tuner_labs/tuner/icons/tuner:error.svg";
+		/** @brief The size the stock artwork is rendered at */
 		private const int ICON_SIZE_PX = 512;
 
 		/** @brief True while the station has stopped on a playback error: the error icon shows */
@@ -40,12 +44,15 @@ namespace Tuner.Services.DBus {
 		/** @brief Emitted when the artwork changed by itself: a favicon finished loading */
 		public signal void changed ();
 
+		/** @brief The folder the rendered artwork goes in, or null */
 		private string? _cache_dir;
+		/** @brief Renders the stock artwork to PNG, or null when the presentation layer cannot */
 		private IconRenderer? _renderer;
 		private Station? _station = null;                // The station playing
 		private string? _chosen = null;                  // Artwork chosen for it: null or "" means the stock icon
 		private string _stream_image = "";               // Image address from the stream's metadata, if any
 		private Station? _favicon_watched = null;        // Station whose favicon load is being waited for
+		/** @brief Follows the awaited favicon finishing loading; 0 when not waiting */
 		private ulong _favicon_watch_id = 0;
 		private string? _last_logged = null;             // Last choice written to the debug log, to log changes only
 		private string? _tuner_art_url = null;           // Tuner icon as a file address, made when first needed

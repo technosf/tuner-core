@@ -23,6 +23,7 @@ namespace Tuner.Models
      */
     public abstract class StreamPlayer : GLib.Object
     {
+        /** @brief Print the path of metadata through the player, for debugging */
         private const bool TRACE_METADATA_PATH = false;
 
         /** @brief Callback invoked when one-shot file playback ends. */
@@ -46,6 +47,11 @@ namespace Tuner.Models
         // Per StreamPlayer signals
 
 
+		/**
+		 * @brief Emitted when the app-level play state changes.
+		 *
+		 * @param state The new state
+		 */
 		internal signal void play_state_changed_sig (StreamPlayer.State state);	
 
         /** @brief Emitted when the sound system mutes or unmutes this app's stream. */
@@ -75,6 +81,7 @@ namespace Tuner.Models
         protected GLib.HashTable<string, string> _metadata; 
         //public GLib.HashTable<string, string> metadata { get { return _metadata; } }
 
+        /** @brief The stream's metadata, parsed from its tags */
         public StreamMetadata stream_metadata { get; construct; }
 
         /** @brief Current output volume (0.0 - 1.0). */
@@ -87,9 +94,31 @@ namespace Tuner.Models
         /*
             Abstract methods to be implemented by backends. 
         */
+        /**
+         * @brief Starts the backend playing.
+         *
+         * @return True if it started
+         */
         public abstract bool play_impl();
+        /**
+         * @brief Stops the backend.
+         *
+         * @return True if it stopped
+         */
         public abstract bool stop_impl();
+        /**
+         * @brief Crossfades from this stream to the next.
+         *
+         * @param next_player The player to fade to
+         * @param target_volume The volume it ends at
+         * @return True if the crossfade started
+         */
         public abstract bool crossfade_impl(StreamPlayer next_player, double target_volume);
+        /**
+         * @brief Sets the backend's volume.
+         *
+         * @param volume The volume, 0.0 to 1.0
+         */
         public abstract void set_volume_level_impl (double volume);
 
         /** @brief Records the stream into the folder, one file per track; false if this player cannot record. */

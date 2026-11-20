@@ -16,6 +16,7 @@ namespace Tuner.Models
     */
     public class StationListBoxPager : Object
     {
+        /** @brief The station set the pages come from, or null */
         private StationSet? _data;
 
         /**

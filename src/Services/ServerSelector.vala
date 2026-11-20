@@ -77,6 +77,7 @@ namespace Tuner.Services
 		public bool proven { get; private set; default = false; }
 
 		private unowned ServerProber _prober;       // Not owned: the prober usually owns the selector
+		/** @brief How many servers are probed when one is chosen */
 		private int _max_candidates;
 		private int _failed_choices = 0;        // Choices in a row where no server answered
 
