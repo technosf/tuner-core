@@ -1,0 +1,24 @@
+/**
+ * SPDX-FileCopyrightText: Copyright © 2020-2024 Louis Brauer <louis@brauer.family>
+ * SPDX-FileCopyrightText: Copyright © 2024 technosf <https://github.com/technosf>
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * @file Config.vala.in
+ *
+ * @brief App configuration template
+ * 
+ */
+ 
+/** @brief The gettext domain of the core's strings */
+public const string GETTEXT_PACKAGE = @GETTEXT_PACKAGE@;
+/** @brief Where the translations are installed */
+public const string LOCALEDIR = @LOCALEDIR@;
+/** @brief The core's version */
+public const string VERSION = @VERSION@;
+
+namespace Tuner
+{
+    /** The version of the core library: what a presentation layer reports as the core it was built with */
+    public const string CORE_VERSION = @VERSION@;
+}
