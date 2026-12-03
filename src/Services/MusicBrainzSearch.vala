@@ -73,4 +73,4 @@ namespace Tuner.Services
 			return @"https://musicbrainz.org/search?query=$encoded&type=recording&method=indexed";
 		} // build_url
 	} // MusicBrainzSearch
-}
+} // namespace Tuner.Services

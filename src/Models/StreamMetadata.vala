@@ -24,41 +24,42 @@ public class Tuner.Models.StreamMetadata : GLib.Object
     private static string[,] METADATA_TITLES =
     // Ordered array of tags and descriptions
     {
-        {"title",                       N_("Title")	                },
-        {"artist",                      N_("Artist")	            },
         {"album",                       N_("Album")	                },
-        {"image",                       N_("Image")	                },
-        {"genre",                       N_("Genre")	                },
-        {"homepage",                    N_("Homepage")	            },
-        {"organization",                N_("Organization")	        },
-        {"location",                    N_("Location")	            },
-        {"extended-comment",            N_("Extended Comment")	    },
-        {"bitrate",                     N_("Bitrate")	            },
+        {"application-name",            N_("Application Name")	    },
+        {"artist",                      N_("Artist")	            },
         {"audio-codec",                 N_("Audio Codec")	        },
-        {"video-codec",                 N_("Video Codec")	        },
+        {"bitrate",                     N_("Bitrate")	            },
         {"channel-mode",                N_("Channel Mode")	        },
-        {"track-number",                N_("Track Number")	        },
-        {"track-count",                 N_("Track Count")	        },
-        {"nominal-bitrate",             N_("Nominal Bitrate")	    },
-        {"minimum-bitrate",             N_("Minimum Bitrate")	    },
-        {"maximum-bitrate",             N_("Maximum Bitrate")	    },
-        {"has-crc",                     N_("Has CRC")	            },
+        {"comment",                     N_("Comment")	            },
         {"container-format",            N_("Container Format")	    },
         {"container-specific-track-id", N_("Track Id")	            },
-        {"application-name",            N_("Application Name")	    },
+        {"copyright",                   N_("Copyright")	            },
+        {"datetime",                    N_("Date Time")	            },
+        {"encoded-by",                  N_("Encoded by")	        },
         {"encoder",                     N_("Encoder")	            },
         {"encoder-version",             N_("Encoder Version")	    },
-        {"encoded-by",                  N_("Encoded by")	        },
+        {"extended-comment",            N_("Extended Comment")	    },
+        {"genre",                       N_("Genre")	                },
+        {"GstDateTime",                 N_("GStreamer Date Time")	},
+        {"GstSample",                   N_("GStreamer Sample")	    },
+        {"has-crc",                     N_("Has CRC")	            },
+        {"homepage",                    N_("Homepage")	            },
+        {"image",                       N_("Image")	                },
+        {"language-code",               N_("Language Code")	        },
+        {"location",                    N_("Location")	            },
+        {"maximum-bitrate",             N_("Maximum Bitrate")	    },
+        {"minimum-bitrate",             N_("Minimum Bitrate")	    },
+        {"nominal-bitrate",             N_("Nominal Bitrate")	    },
+        {"organization",                N_("Organization")	        },
         {"private-data",                N_("Private Data")	        },
         {"private-id3v2-frame",         N_("ID3 Private")	        },
-        {"GstSample",                   N_("GStreamer Sample")	    },
-        {"GstDateTime",                 N_("GStreamer Date Time")	},
-        {"datetime",                    N_("Date Time")	            },
-        {"copyright",                   N_("Copyright")	            },
         {"publisher",                   N_("Publisher")	            },
-        {"comment",                     N_("Comment")	            },
-        {"language-code",               N_("Language Code")	        },
-    };
+        {"title",                       N_("Title")	                },
+        {"track-count",                 N_("Track Count")	        },
+        {"track-number",                N_("Track Number")	        },
+        {"video-codec",                 N_("Video Codec")	        },
+
+    }; // METADATA_TITLES
 
 
     // Known tags in a list for easy lookup and to maintain order for pretty printing
@@ -304,4 +305,4 @@ public class Tuner.Models.StreamMetadata : GLib.Object
         return "";
     } // extract
 
-}     // Metadata
+} // Metadata

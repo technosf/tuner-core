@@ -136,7 +136,7 @@ namespace Tuner.Ext
                 }
                 _icy = Icy.AUDIO;
                 _left = _metaint;
-            }
+            } // if (_metaint < 0)
 
             if (_metaint == 0)
                 write_audio (data, 0, data.length);
@@ -175,9 +175,9 @@ namespace Tuner.Ext
                                 _left = _metaint;
                             }
                             break;
-                    }
-                }
-            }
+                    } // switch (_icy)
+                } // while (i < data.length)
+            } // 
             _lock.unlock ();
         } // feed
 
@@ -205,8 +205,8 @@ namespace Tuner.Ext
                 {
                     fail (_("This station sends a playlist, which cannot be recorded"));
                     return;
-                }
-            }
+                } // if (_format == "playlist")
+            } // if (_format == null)
 
             // A file starts at a frame: at the start, and at a track change (MP3 and AAC)
             if (_out == null || _split)
@@ -220,8 +220,8 @@ namespace Tuner.Ext
                         if (_out != null)
                             write_bytes (data, start, length);     // the old track goes on until the next frame
                         return;
-                    }
-                }
+                    } // if (from < 0)
+                } // if (_format == "mp3" || _format == "aac")
                 if (_out != null)
                     write_bytes (data, start, from - start);
                 close_file ();
@@ -230,7 +230,7 @@ namespace Tuner.Ext
                     return;
                 length -= from - start;
                 start = from;
-            }
+            } // if (_out == null || _split)
             write_bytes (data, start, length);
         } // write_audio
 

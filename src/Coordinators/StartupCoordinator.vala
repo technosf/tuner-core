@@ -17,7 +17,7 @@ namespace Tuner.Coordinators {
 	 *
 	 * Everything that happens once per launch, in one place:
 	 * - The startup jingle, as soon as the main loop is free after the window is created. Auto-play waits for it to finish, so that
- *   the station does not start over the jingle.
+ 	 *   the station does not start over the jingle.
 	 * - Starting on the starred stations, if the user asked for that.
 	 * - Auto-play of the last played station, once the connection is ready (the network is up and a
 	 *   radio-browser server has answered, see ConnectionCoordinator).

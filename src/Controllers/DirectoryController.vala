@@ -19,7 +19,7 @@ using Tuner.Services;
  */
 public errordomain SourceError {
     UNAVAILABLE
-}
+} // 
 
 
 
@@ -51,7 +51,7 @@ public class Tuner.Controllers.DirectoryController : Object
 	public string provider_name()
 	{
 		return _provider.name();
-	}
+	} // provider_name
 
     /**
      * @brief Constructor for DirectoryController.

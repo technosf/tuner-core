@@ -27,7 +27,8 @@ namespace Tuner.Services
 		public bool is_offline
 		{
 			get { return !is_online; }
-		}
+		} // is_offline
+
 
 		/**
 		 * @brief Cancelled when the network goes away and reset when it comes back.
@@ -67,4 +68,4 @@ namespace Tuner.Services
 			changed (online);
 		} // set_online
 	} // NetworkState
-}
+} // namespace Tuner.Services

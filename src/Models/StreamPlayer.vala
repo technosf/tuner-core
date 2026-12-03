@@ -35,7 +35,7 @@ namespace Tuner.Models
          * @brief Represents the state of the stream player.
          *
          */
-        public enum State 
+        public enum State
         {
             BUFFERING,
             PAUSED,

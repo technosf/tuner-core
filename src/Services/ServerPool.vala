@@ -43,7 +43,7 @@ namespace Tuner.Services
 			/** @brief How many results the rate and latency are made from */
 			public uint   samples = 0u;
 			public int64  bad_until = 0LL;     // monotonic time (us) the cool-down ends; 0 = not retired
-		}
+		} // Health
 
 		/** @brief The servers, in the order they were added */
 		private ArrayList<string> _servers = new ArrayList<string>();
@@ -55,7 +55,7 @@ namespace Tuner.Services
 		public int size
 		{
 			get { return _servers.size; }
-		}
+		} // size
 
 
 		/**
@@ -248,4 +248,4 @@ namespace Tuner.Services
 			return health.rate - (latency / MAX_LATENCY_MS) * LATENCY_WEIGHT;
 		} // score
 	} // ServerPool
-}
+} // namespace Tuner.Services

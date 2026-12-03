@@ -111,8 +111,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
         </key>
         <key name="play-restart" type="b">
             <default>false</default>
-            <summary>Restart playing after a network interuption</summary>
-            <description>If enabled, if there is an network interuption and Tuner was playing Tuner will automatically start to play the last played station</description>
+            <summary>Restart playing after a network interruption</summary>
+            <description>If enabled, if there is an network interruption and Tuner was playing Tuner will automatically start to play the last played station</description>
         </key>
         <key name="play-in-background" type="b">
             <default>true</default>

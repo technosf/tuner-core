@@ -67,7 +67,7 @@ namespace Tuner.Coordinators {
 			_starred_handler_id = _events.station_starred_sig.connect((station) => {
 				on_station_starred(station);
 			});
-		}
+		} // UsageTrackingCoordinator
 
 
 		/**
@@ -80,7 +80,7 @@ namespace Tuner.Coordinators {
 			_provider.click(station.stationuuid);
 			station.clickcount++;
 			station.clicktrend++;
-		}
+		} // send_click
 
 
 		/**
@@ -112,7 +112,7 @@ namespace Tuner.Coordinators {
 			// and so voted for, earlier in this session)
 			if (station.starred && !_voted.contains(station.stationuuid))
 				send_vote(station);
-		}
+		} // on_player_state_changed
 
 
 		/**
@@ -125,7 +125,7 @@ namespace Tuner.Coordinators {
 			_provider.vote(station.stationuuid);
 			station.votes++;
 			_voted.add(station.stationuuid);
-		}
+		} // send_vote
 
 
 		/**
@@ -139,7 +139,7 @@ namespace Tuner.Coordinators {
 				return;
 
 			send_vote(station);
-		}
+		} // on_station_starred 	
 
 
 		/**
@@ -160,6 +160,6 @@ namespace Tuner.Coordinators {
 			}
 
 			base.dispose();
-		}
-	}
-}
+		} // dispose
+	} // UsageTrackingCoordinator
+} // Tuner.Coordinators

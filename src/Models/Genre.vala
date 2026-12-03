@@ -43,14 +43,14 @@ namespace Tuner.Models.Genre {
         "Rap",
         "Rock",
         "Soul"
-        };   
+        };
 
     /** @brief The Subgenres section of the sidebar */
     public  const string[] SUBGENRES = {
         "Alternative",
-        "Ambient", 
-        "Club", 
-        "Electronic", 
+        "Ambient",
+        "Club",
+        "Electronic",
         "Funk",
         "HipHop",
         "House",
@@ -61,8 +61,8 @@ namespace Tuner.Models.Genre {
         "Reggae",
         "Salsa",
         "World Music"
-    };     
-        
+    };
+
     /**
      * @brief The eras, built from the calendar: each decade from the 1940s up to, but not including, the current
      * decade, then Contemporary.
@@ -93,8 +93,8 @@ namespace Tuner.Models.Genre {
         "2000s",
         "2010s",
         "Contemporary"
-    };         
-        
+    };
+
     /** @brief The Talk, News, Sport section of the sidebar */
     public  const string[] TALK = 
     {   "AM"
@@ -110,8 +110,4 @@ namespace Tuner.Models.Genre {
         ,"Sport"
         ,"Talk"
     };               
-}
-
-
-
-
+} // namespace

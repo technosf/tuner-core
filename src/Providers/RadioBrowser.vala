@@ -639,7 +639,7 @@ namespace Tuner.Providers {
                 debug(@"response: $(status_code) - Stations: $(_available_stations) Tags: $(_available_tags)");
         } // read_stats
 
-            
+
         /**
         * @brief Get stations by querying the API
         *

@@ -34,8 +34,8 @@ namespace Tuner {
 				case CONNECTING: return "connecting";
 				default:         return "ready";
 			}
-		}
-	}
+		} // label
+	} // ConnectionState
 
  
 	/**
@@ -76,7 +76,7 @@ namespace Tuner {
 		/** @brief Recording started or stopped. `error` says why when it stopped by itself, else it is empty. */
 		public signal void recording_changed_sig (bool recording, string error);
 
-/**
+	/**
 	 * @brief Emitted every second while a station is actively playing.
 	 *
 	 * The payload values are in seconds.

@@ -60,11 +60,11 @@ namespace Tuner.Models
 		public const int MAX_TRACKS = 2000;
 
 		/** @brief The settings key the tracks are kept in */
-		private const string SETTINGS_KEY = "all-time-hearted";
+		private const string SETTINGS_KEY 		= "all-time-hearted";
 		/** @brief The settings value's type: an array of rows */
-		private const string VARIANT_TYPE = "a(sssxi)";
+		private const string VARIANT_TYPE 		= "a(sssxi)";
 		/** @brief A row's type: station uuid, station name, title, played-at, played seconds */
-		private const string ROW_TYPE = "(sssxi)";
+		private const string ROW_TYPE 			= "(sssxi)";
 
 		/** @brief Emitted when tracks are added, removed or cleared (not for play-time ticks). */
 		public signal void changed_sig();
@@ -101,13 +101,13 @@ namespace Tuner.Models
 		public Gee.List<ArchivedTrack> tracks
 		{
 			get { return _tracks; }
-		}
+		} // tracks
 
 		/** @brief Number of stored tracks. */
 		public int count
 		{
 			get { return _tracks.size; }
-		}
+		} // count
 
 		/** @brief Play time of all stored tracks, in seconds. */
 		public int total_played_seconds
@@ -119,7 +119,7 @@ namespace Tuner.Models
 					total += track.played_seconds;
 				return total;
 			}
-		}
+		} // total_played_seconds
 
 
 		/**

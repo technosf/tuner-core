@@ -280,8 +280,8 @@ namespace Tuner.Models {
                     _map["XK"] = NC_("Countries","Kosovo");
                 }
                 return _map;
-            }
-        }
+            } // get
+        } // map
 
         /**
          * @brief The localised name for a country code.
@@ -295,6 +295,6 @@ namespace Tuner.Models {
             if (my_code == "") return fallback;
             if (map.has_key (my_code)) return dpgettext2(null, "Countries", map.get(my_code));
             return my_code;
-        } 
-   }
-}
+        }  // get_by_code
+   } // Countries
+} // namespace

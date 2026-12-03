@@ -35,6 +35,7 @@ namespace Tuner.Services.DBus
 
 	const string ServerName     = "org.mpris.MediaPlayer2.io.github.tuner_labs.tuner";
 	const string ServerPath     = "/org/mpris/MediaPlayer2";
+
 	/** @brief The MPRIS service has been set up, so it is set up only once */
 	private bool is_initialized = false;
 	/** @brief The application context the D-Bus objects are given once the bus name is acquired */
@@ -69,7 +70,7 @@ namespace Tuner.Services.DBus
 		{
 			warning ("Could not initialize MPRIS session.\n");
 		}
-	}     // initialize
+	} // initialize
 
 
 	void onBusAcquired (DBusConnection conn)
@@ -90,7 +91,7 @@ namespace Tuner.Services.DBus
 			return;
 		}
 		info (@"DBus Server is now listening on $ServerName $ServerPath…\n");
-	}     // onBusAcquired
+	} // onBusAcquired
 
 
 	/**
@@ -110,7 +111,8 @@ namespace Tuner.Services.DBus
 		{
 			Object ();
 			_app = app;
-		}
+		} // MediaPlayer
+
 
 		/**
 		 * @brief MPRIS Raise: brings the main window to the front.
@@ -120,7 +122,8 @@ namespace Tuner.Services.DBus
 			debug ("DBus Raise() requested");
 			// MPRIS passes no input timestamp, so let GTK use the current time
 			_app.present_window ();
-		}
+		} // raise
+
 
 		/**
 		 * @brief MPRIS Quit: stops playback and quits, even when "keep playing" is set.
@@ -134,69 +137,86 @@ namespace Tuner.Services.DBus
 				_app.quit_cleanly ("MPRIS Quit");
 				return Source.REMOVE;
 			});
-		}
+		} // quit
+
 
 		/** @brief Quit is supported */
 		public bool can_quit {
 			get {
 				return true;
 			}
-		}
+		} // can_quit
+
 
 		/** @brief Raise is supported */
 		public bool can_raise {
 			get {
 				return true;
 			}
-		}
+		} // can_raise
+
 
 		/** @brief Tuner has no track list */
 		public bool has_track_list {
 			get {
 				return false;
 			}
-		}
+		} // has_track_list
+
 
 		/** @brief The desktop file's basename: the application id */
 		public string desktop_entry {
 			owned get {
 				return AppConstants.ID;
 			}
-		}
+		} // desktop_entry
+
 
 		/** @brief The name clients show */
 		public string identity {
 			owned get {
 				return "Tuner";
 			}
-		}
+		} // identity
+
 
 		/** @brief No URI schemes: OpenUri is not supported */
 		public string[] supported_uri_schemes {
 			owned get {
 				return {};     // OpenUri is not supported
 			}
-		}
+		} // supported_uri_schemes
+
 
 		/** @brief The audio types Tuner plays */
 		public string[] supported_mime_types {
 			owned get {
-				return {"audio/mp3","audio/aac","audio/x-vorbis+ogg","audio/x-flac","audio/x-wav","audio/x-m4a","audio/mpeg"};
+				return {"audio/mp3"
+						,"audio/aac"
+						,"audio/x-vorbis+ogg"
+						,"audio/x-flac"
+						,"audio/x-wav"
+						,"audio/x-m4a"
+						,"audio/mpeg"};
 			}
-		}
+		} // supported_mime_types
+
 
 		/** @brief Never full screen; setting it does nothing */
 		public bool fullscreen {
 			get { return false; }
 			set { }     // Fullscreen is not supported
-		}
+		} // fullscreen
+
+
 		/** @brief Full screen is not supported */
 		public bool can_set_fullscreen {
 			get {
 				return false;
 			}
-		}
-	}     // MediaPlayer
+		} // can_set_fullscreen
+
+	} // MediaPlayer
 
 
 	/**
@@ -208,35 +228,36 @@ namespace Tuner.Services.DBus
 		[DBus (visible = false)]
 		private Station _station;
 		/** @brief Playing, Paused or Stopped, as clients are told */
-		private string _playback_status                       = "Stopped";
+		private string _playback_status                       	= "Stopped";
 		/** @brief The track title clients show */
-		private string _current_title                         = "";
+		private string _current_title                        	= "";
 		/** @brief The artist clients show: the station's name, or Tuner */
-		private string _current_artist                        = "Tuner";
+		private string _current_artist                        	= "Tuner";
 		private MprisArtwork _artwork;                                      // Chooses the artwork clients show
 		/** @brief Coalesces metadata updates; 0 when none is waiting */
-		private uint _update_metadata_source                  = 0;
+		private uint _update_metadata_source                  	= 0;
 		/** @brief Coalesces property change notifications; 0 when none is waiting */
-		private uint _send_property_source                    = 0;
+		private uint _send_property_source                    	= 0;
 		/** @brief The track id when nothing is playing */
-		private const string NO_TRACK = "/org/mpris/MediaPlayer2/TrackList/NoTrack";
+		private const string NO_TRACK 							= "/org/mpris/MediaPlayer2/TrackList/NoTrack";
 		/** @brief Each station's track id starts with this, followed by its uuid */
-		private const string TRACK_PATH_PREFIX = "/io/github/tuner_labs/tuner/station/";
+		private const string TRACK_PATH_PREFIX 					= "/io/github/tuner_labs/tuner/station/";
 		/** @brief The metadata clients are given */
-		private HashTable<string,Variant> _metadata           = new HashTable<string,Variant> (str_hash, str_equal);
+		private HashTable<string,Variant> _metadata           	= new HashTable<string,Variant> (str_hash, str_equal);
 		/** @brief Properties changed since the last notification; null when none */
-		private HashTable<string,Variant> _changed_properties = null;
+		private HashTable<string,Variant> _changed_properties 	= null;
 
 		/** @brief The D-Bus connection the object is registered on */
 		[DBus (visible = false)]
 		public unowned DBusConnection conn { get; construct set; }
 
 		/** @brief The interface the property notifications are for */
-		private const string INTERFACE_NAME = "org.mpris.MediaPlayer2.Player";
+		private const string INTERFACE_NAME 					= "org.mpris.MediaPlayer2.Player";
 		/** @brief The application context: offline state and the history */
 		private AppContext _app;
 		/** @brief The player */
 		private PlayerController _player;
+
 
 		/**
 		 * @brief Creates the MPRIS player interface object.
@@ -371,7 +392,8 @@ namespace Tuner.Services.DBus
 
 			_app.jukebox.enable ();
 			_app.events.shuffle_mode_sig (true);
-		}
+		} // next
+
 
 		/**
 		 * @brief MPRIS Previous: goes back to the station that played before this one.
@@ -384,7 +406,7 @@ namespace Tuner.Services.DBus
 			var station = find_previous_station ();
 			if (station != null)
 				_app.play_station_in_ui (station);
-		}
+		} // previous
 
 
 		/**
@@ -403,7 +425,7 @@ namespace Tuner.Services.DBus
 					return candidate;
 			}
 			return null;
-		}
+		} // find_previous_station
 
 
 		/**
@@ -424,7 +446,8 @@ namespace Tuner.Services.DBus
 				_last_can_go_previous = previous_now;
 				queue_property_for_notification ("CanGoPrevious", new Variant.boolean (previous_now));
 			}
-		}
+		} // update_navigation_flags
+
 
 		/**
 		 * @brief MPRIS Pause: a live stream cannot be paused, so this stops it.
@@ -434,7 +457,8 @@ namespace Tuner.Services.DBus
 			if (_player.player_state == StreamPlayer.State.PLAYING
 				|| _player.player_state == StreamPlayer.State.BUFFERING)
 				_player.stop ();
-		}
+		} // pause
+
 
 		/**
 		 * @brief MPRIS PlayPause: toggles playback.
@@ -443,7 +467,9 @@ namespace Tuner.Services.DBus
 		{
 			//  debug ("DBus PlayPause() requested");
 			_player.play_pause();
-		}
+		} // play_pause
+
+
 
 		/**
 		 * @brief MPRIS Stop: stops playback.
@@ -452,7 +478,8 @@ namespace Tuner.Services.DBus
 		{
 			//  debug ("DBus stop() requested");
 			_player.stop();
-		}
+		} // stop
+
 
 		/**
 		 * @brief MPRIS Play: starts playback; does nothing if it is already playing.
@@ -462,7 +489,8 @@ namespace Tuner.Services.DBus
 			if (_player.player_state != StreamPlayer.State.PLAYING
 				&& _player.player_state != StreamPlayer.State.BUFFERING)
 				_player.play_pause ();
-		}
+		} // play
+
 
 		/**
 		 * @brief MPRIS Seek: not supported for live streams, does nothing.
@@ -470,7 +498,8 @@ namespace Tuner.Services.DBus
 		public void seek(int64 Offset) throws DBusError, IOError
 		{
 			//  debug ("DBus Seek() requested");
-		}
+		} // seek
+
 
 		/**
 		 * @brief MPRIS SetPosition: not supported for live streams, does nothing.
@@ -478,7 +507,8 @@ namespace Tuner.Services.DBus
 		public void set_position(ObjectPath TrackId, int64 Position) throws DBusError, IOError
 		{
 			//  debug ("DBus SetPosition() requested");
-		}
+		} // set_position
+
 
 		/**
 		 * @brief MPRIS OpenUri: not supported, does nothing.
@@ -486,14 +516,16 @@ namespace Tuner.Services.DBus
 		public void open_uri(string uri) throws DBusError, IOError
 		{
 			//  debug ("DBus OpenUri() requested");
-		}
+		} // open_uri
+
 
 		/** @brief Playing, Paused or Stopped */
 		public string playback_status {
 			owned get {
 				return _playback_status;
 			}
-		}
+		} // playback_status
+
 
 		/**
 		 * @brief Records a new playback status and tells clients. Not settable over D-Bus.
@@ -502,20 +534,24 @@ namespace Tuner.Services.DBus
 		{
 			_playback_status = status;
 			trigger_metadata_update ();
-		}
+		} // set_playback_status
+
 
 		/** @brief None: a stream does not loop */
 		public string loop_status {
 			owned get {
 				return "None";
 			}
-		}
+		} // loop_status
+
 
 		// A live stream always plays at normal speed
 		public double rate {
 			get { return 1.0; }
 			set { }
-		}
+		} // rate
+
+
 		/** @brief The jukebox is on */
 		private bool _shuffle = false;
 		/** @brief What can_go_next was when clients were last told */
@@ -525,19 +561,24 @@ namespace Tuner.Services.DBus
 		/** @brief Whether the jukebox is on: Next then picks a random station */
 		public bool shuffle {
 			get { return _shuffle; }
-		}
+		} // shuffle
+
 
 		/** @brief The metadata of the station and track playing */
 		public HashTable<string, Variant>? metadata {
 			owned get {
 				return _metadata;
 			}
-		}
+		} // metadata
+
+
 		/** @brief The player's volume, 0.0 to 1.0 */
 		public double volume {
 			get { return _player.volume; }
 			set { _player.volume = double.min (double.max (value, 0.0), 1.0); }
-		}
+		} // volume
+
+
 		/** @brief Always 0: a stream has no position */
 		public int64 position { get; }
 		/** @brief Always normal speed */
@@ -551,7 +592,8 @@ namespace Tuner.Services.DBus
 				// Next starts or advances the jukebox, which needs a connection
 				return !_app.is_offline;
 			}
-		}
+		} // can_go_next
+
 
 		/** @brief Previous works while online and there is an earlier, different station to go back to */
 		public bool can_go_previous {
@@ -559,7 +601,8 @@ namespace Tuner.Services.DBus
 				// There has to be an earlier, different station to go back to
 				return !_app.is_offline && find_previous_station () != null;
 			}
-		}
+		} // can_go_previous
+
 
 		/** @brief Play works when there is a station to play */
 		public bool can_play {
@@ -567,14 +610,18 @@ namespace Tuner.Services.DBus
 				//  debug ("CanPlay() requested");
 				return _player.can_play ();
 			}
-		}
+		} // can_play
+
+
 		/** @brief Pause is always allowed: it stops the stream */
 		public bool can_pause {
 			get {
 				// Pause stops the stream
 				return true;
 			}
-		}
+		} // can_pause
+
+
 		/** @brief A stream cannot seek */
 		public bool can_seek {  get; }
 
@@ -584,7 +631,8 @@ namespace Tuner.Services.DBus
 				//  debug ("CanControl() requested");
 				return true;
 			}
-		}
+		} // can_control
+
 
 		/** @brief Updates the metadata soon, coalescing several requests into one */
 		private void trigger_metadata_update ()
@@ -602,7 +650,8 @@ namespace Tuner.Services.DBus
 				_update_metadata_source = 0;
 				return false;
 			});
-		}
+		} // trigger_metadata_update
+
 
 		/**
 		 * @brief Queues a property change to tell clients about, sent soon with any others.
@@ -623,7 +672,8 @@ namespace Tuner.Services.DBus
 			{
 				_send_property_source = Idle.add (send_property_change);
 			}
-		}
+		} // queue_property_for_notification
+
 
 		/**
 		 * @brief Tells clients about the queued property changes.
@@ -666,7 +716,8 @@ namespace Tuner.Services.DBus
 			}
 			_send_property_source = 0;
 			return false;
-		}
+		} // send_property_change
+
 
 		/**
 		 * @brief A one-element string array, or an empty one, for metadata fields that are lists.
@@ -683,6 +734,6 @@ namespace Tuner.Services.DBus
 			string[] array = new string[0];
 			array += text;
 			return array;
-		}
-	}     // MediaPlayerPlayer
-}
+		} // get_simple_string_array
+	} // MediaPlayerPlayer
+} // Tuner.Services.DBus

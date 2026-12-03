@@ -82,7 +82,7 @@ public class Tuner.Services.StarStore : Object
          {
            critical(@"Could not compile regex: $(e.message)");
          }
-    }
+    } // construct
 
     private File _starred_file; ///< File to persist favorite stations.
 

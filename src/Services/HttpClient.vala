@@ -274,4 +274,4 @@ public class Tuner.Services.HttpClient : Object
             debug(@"GETasync - gave up after $(max_tries) tries at most, last http_status=$(status_code): $(uri.to_string())");
         return null;
     } // GETasync_tries
-}
+} // Tuner.Services.HttpClient

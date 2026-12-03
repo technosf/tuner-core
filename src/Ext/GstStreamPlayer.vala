@@ -111,7 +111,7 @@ namespace Tuner.Ext
                             break;
                     } // switch
                 });
-            }
+            } // bus != null
 
             startup_playbin.set_state (Gst.State.PLAYING);
             return startup_playbin;

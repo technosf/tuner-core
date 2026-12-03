@@ -104,7 +104,7 @@ public abstract class Tuner.Models.Favicon : Object
      */
     protected abstract string favicon_cache_file();
 
-    
+
     /**
      * @brief Has favicon been loaded.
      *
@@ -113,7 +113,7 @@ public abstract class Tuner.Models.Favicon : Object
     public int favicon_loaded()
     { 
         return _favicon_loaded;
-    }
+    } // favicon_loaded
 
 
     /**
@@ -122,7 +122,7 @@ public abstract class Tuner.Models.Favicon : Object
     public bool favicon_failing()
     {
         return _favicon != null && FAILING_FAVICON.contains(_favicon);
-    }
+    } // favicon_failing
 
 
     /**
@@ -132,7 +132,7 @@ public abstract class Tuner.Models.Favicon : Object
     {
         if ( _favicon != null )
             FAILING_FAVICON.remove(_favicon);
-    }
+    } // favicon_retry
 
 
     /**
@@ -142,7 +142,7 @@ public abstract class Tuner.Models.Favicon : Object
     {
         string path = favicon_cache_file();
         return FileUtils.test(path, FileTest.EXISTS) ? path : null;
-    }
+    } // favicon_image_file
 
 
     /**
@@ -153,9 +153,9 @@ public abstract class Tuner.Models.Favicon : Object
         FileUtils.remove(favicon_cache_file());
         image_cache = null;
         _favicon_loaded = 0;
-    }
+    } // favicon_unreadable
 
-    
+
     /**
      * @brief Uses the favicon already in the cache, if it may be used.
      *

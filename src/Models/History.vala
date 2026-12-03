@@ -188,13 +188,15 @@ namespace Tuner.Models
 		public Gee.List<HistoryEntry> entries
 		{
 			get { return _entries; }
-		}
+		} // entries
+
 
 		/** @brief The newest entry, or null */
 		public HistoryEntry last_entry
 		{
 			get { return _last_entry; }
-		}
+		} // last_entry
+
 
 		/**
 		 * @brief How many station runs the history has: the first station, plus one for each change to another station
@@ -219,8 +221,9 @@ namespace Tuner.Models
 				}
 
 				return changes;
-			}
-		}
+			} // get
+		} // station_change_count
+
 
 		/** @brief How many different tracks (station and title) the history has */
 		public int distinct_track_count
@@ -237,8 +240,9 @@ namespace Tuner.Models
 				}
 
 				return track_keys.size;
-			}
-		}
+			} // get
+		} // distinct_track_count
+
 
 		/** @brief How many entries are hearted */
 		public int hearted_track_count
@@ -253,7 +257,8 @@ namespace Tuner.Models
 				}
 				return count;
 			}
-		}
+		} // hearted_track_count
+
 
 		/** @brief The seconds played, over all entries */
 		public int total_played_seconds
@@ -265,7 +270,7 @@ namespace Tuner.Models
 					total += entry.get_total_played_seconds();
 				return total;
 			}
-		}
+		} // total_played_seconds
 
 
 		/**
