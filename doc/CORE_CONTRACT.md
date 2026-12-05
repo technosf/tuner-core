@@ -5,146 +5,166 @@ SPDX-FileCopyrightText: © 2026 <https://github.com/technosf>
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Tuner core contract (draft)
+# Tuner Core Contract
 
-What a presentation layer may rely on from the functional code of Tuner, and what the functional code asks of it.
-This is the "functional contract" of `SEPARATION_PLAN.md` (phase P5). It is **derived from the code as it is**
-(branch `tng`), not designed ahead of it: where the code does not make a rule clear, the text says *unspecified*
-rather than guessing. It grows with the code; the GTK4 prototype (P6) is the test of whether it is enough.
+This document describes the integration contract for presentation layers that use `tuner-core`.
 
-Everything below runs on the GLib main loop of one thread. There are no worker threads; asynchronous methods are
-Vala `async` methods that continue on the main loop, so callers need no locking, but must expect that state can
-change between a `yield` and its continuation.
+The core is toolkit-free. It does not create windows or depend on GTK, GDK, Granite, widgets, or the
+`Application` class. A presentation creates `CoreSession`, implements `Host`, and connects to
+`CoreSession.events`.
 
-## 1. Boundary rules
+## 1. Session and Host
 
-- Functional code does not use GTK, GDK, Granite or widget types, and does not reference the `Application` class.
-  `scripts/check_core_boundary.py` enforces this as a ratchet (see `scripts/core_boundary_baseline.txt`); it runs
-  as `meson test` suite `boundary` and in CI.
-- Functional code reaches the presentation layer only through `AppContext` (section 2).
-- Presentation code reads state through properties and signals, and changes it through the methods listed here.
-  It does not hold application state of its own that the functional code also needs.
-- Remaining exceptions (see the baseline): `Favicon` and `MprisArtwork` use `Gdk.Pixbuf` (decision D3 in the plan).
+`CoreSession` is the composition root and is also the implementation of `AppContext`.
 
-## 2. `AppContext` – the application as the functional code sees it
+```vala
+var core = new Tuner.CoreSession (host, app_id);
+core.start_services ();
+core.start ();
+```
 
-`src/Core/AppContext.vala`. The GTK `Application` implements it today; a core session object will later.
+The constructor creates every core service but does not show or play anything. `host` receives presentation
+requests through `Host`; it is a small, toolkit-independent interface.
 
-| Member | Type | Meaning |
-|---|---|---|
-| `events` | `AppEventBus` | the event hub (section 3) |
-| `session` | `StationSession` | per-run station state: broken stations, play counts, last played |
-| `history` | `History` | the list of what played, with track titles and hearts |
-| `player` | `PlayerController` | playback |
-| `jukebox` | `JukeboxController` | shuffle mode |
-| `connection` | `ConnectionCoordinator` | network and radio-browser connection state |
-| `is_online`, `is_offline` | `bool` | the plain network flags |
-| `cache_dir` | `string?` | per-user cache folder; null if it could not be created |
-
-Methods the functional code calls on the presentation layer:
-
-| Method | Expected behaviour |
+| Host method | Core usage |
 |---|---|
-| `play_station_in_ui (Station)` | select the station in the UI and start it. Must do nothing if there is no window yet. Going through the UI (rather than `player.play_station`) lets the UI update its own state (title, selection, last played setting). |
-| `present_window ()` | bring the main window to the front, if there is one (MPRIS `Raise`) |
-| `choose_starred_stations ()` | show the starred stations. Safe before the window is active; the choice is remembered until it is. |
-| `quit_cleanly (reason)` | stop playback, flush the all-time archive, save settings and quit, even when "keep playing" is on |
+| `play_station_in_ui (Station)` | Select and play a station in the presentation |
+| `present_window ()` | Bring the presentation window to the front, if it exists |
+| `choose_starred_stations ()` | Show the starred-station view |
+| `render_icon (resource, size_px, png_path)` | Render a presentation resource to a PNG for MPRIS |
+| `save_view_state ()` | Save presentation-owned window or view state |
+| `startup_sound_uri ()` | Return the presentation's startup sound resource, or `null` |
+| `quit_application ()` | End the presentation's main loop |
 
-## 3. Events (`AppEventBus`)
+`Host` calls must be safe before a window exists. Host implementations must not be required for core
+construction or for headless tests.
 
-All signals are emitted on the main loop. Payload stations are the shared `Station` objects, not copies.
+## 2. CoreSession services
+
+| Member | Purpose |
+|---|---|
+| `events` | Typed application event bus |
+| `session` | Per-run broken-station and play state |
+| `history` | Tracks played during this session |
+| `all_time` | Persisted hearted-track archive |
+| `player` | Playback, state, volume, and player errors |
+| `jukebox` | Shuffle/jukebox playback |
+| `directory` | Paginated station discovery and search |
+| `provider` | The configured station-directory provider |
+| `stars` | Starred stations, notes, ordering, and saved searches |
+| `connection` | Network and directory-server readiness |
+| `network` | Network availability and cancellation state |
+| `settings` | GSettings-backed preferences |
+| `tape_counter` | Continuous station play-time tracking |
+| `cache_dir`, `data_dir` | Per-user cache and data directories |
+| `is_online`, `is_offline`, `work_offline` | Network state |
+
+## 3. Lifecycle
+
+1. The presentation constructs `CoreSession(host, app_id)`.
+2. It may call `start_services()` early to begin directory-server selection and DBus/MPRIS setup.
+3. When the presentation window is ready, it calls `start()`.
+4. `start()` is idempotent and loads the starred stations and saved searches once the connection becomes
+   `READY`.
+5. Startup handling may play a startup sound, open the starred view, or auto-play the saved station.
+
+Calling `start()` without calling `start_services()` first is valid; `start()` starts core services itself.
+
+## 4. Events
+
+Presentation code should connect to events through `core.events`. Event names and payloads are the public
+integration surface.
 
 | Signal | Payload | Meaning |
 |---|---|---|
-| `connectivity_changed_sig` | `bool is_online` | the plain network flag changed |
-| `connection_state_changed_sig` | `ConnectionState` | `OFFLINE`, `CONNECTING` (network up, no server answered yet) or `READY` (network up and a radio-browser server answered). Wait for `READY` before network work. |
-| `starred_stations_changed_sig` | `Station` | a station was added to or removed from the starred stations, or flagged while the store loads |
-| `station_changed_sig` | `Station` | the current station changed |
-| `volume_changed_sig` | `double` (0.0–1.0) | volume changed |
-| `playback_time_tick_sig` | `Station`, total seconds, station seconds | every second while a station is playing |
-| `tape_counter_sig` | `Station` | a play-time milestone: every 606 seconds (ten minutes plus 1%) of play of one station; pausing stops the count and a station change resets it |
-| `shuffle_mode_sig` | `bool` | shuffle mode switched |
-| `shuffle_requested_sig` | – | a shuffle step was asked for |
-| `player_state_changed_sig` | `Station`, `StreamPlayer.State` | player state changed |
-| `playback_metadata_changed_sig` | `Station`, `StreamMetadata` | stream title and related metadata changed |
+| `connectivity_changed_sig` | `bool is_online` | Plain network availability changed |
+| `connection_state_changed_sig` | `ConnectionState` | OFFLINE, CONNECTING, or READY |
+| `starred_stations_changed_sig` | `Station` | Starred-station state changed |
+| `station_starred_sig` | `Station` | The user explicitly starred a station |
+| `station_changed_sig` | `Station` | The current station changed |
+| `volume_changed_sig` | `double` | Volume changed |
+| `muted_changed_sig` | `bool` | Desktop application mute changed |
+| `audio_level_sig` | `double left_db`, `double right_db` | RMS playback levels |
+| `recording_changed_sig` | `bool`, `string` | Recording state or stop reason changed |
+| `playback_time_tick_sig` | `Station`, total seconds, station seconds | Every second while playing |
+| `tape_counter_sig` | `Station` | Ten-minute playback milestone |
+| `shuffle_mode_sig` | `bool` | Jukebox mode changed |
+| `shuffle_requested_sig` | - | Jukebox requested a shuffle |
+| `player_state_changed_sig` | `Station`, `StreamPlayer.State` | Player state changed |
+| `playback_metadata_changed_sig` | `Station`, `StreamMetadata` | Stream metadata changed |
 
-`StreamPlayer.State`: `BUFFERING`, `PAUSED`, `PLAYING`, `STOPPED`, `STOPPED_ERROR`.
-Ordering guarantees between signals (for example `station_changed_sig` before `player_state_changed_sig`) are
-*unspecified* in the code today; the presentation must not depend on them.
+`StreamPlayer.State` values include `BUFFERING`, `PAUSED`, `PLAYING`, `STOPPED`, and `STOPPED_ERROR`.
+Signals run on the GLib main loop. There is no ordering guarantee between independent signals, and
+presentations should read current state during initialization instead of assuming initial events will fire.
 
-## 4. Controllers
+## 5. Controllers
 
-**`PlayerController`**: `station` (get/set), `player_state`, `volume` (get/set), `play_error`,
-`play_error_message`; methods `play_station (Station)`, `can_play ()`, `play_pause ()`, `stop ()`, `shuffle ()`.
-Non-playing states are debounced briefly before `player_state_changed_sig` reports them, so a quick
-buffering blip does not flicker the UI. Errors set `play_error` and the message until the next successful state.
+### PlayerController
 
-**`DirectoryController`** (station discovery). Each `load_*` returns a `StationSet`, a pager:
-`next_page_async (priority)` returns the next page, or null when there is nothing (throws `SourceError` if the
-source is unavailable); `has_more ()` says whether another page exists.
+Key properties: `station`, `player_state`, `volume`, `play_error`, and `play_error_message`.
 
-| Method | Returns |
-|---|---|
-| `load_station_uuid (uuid)`, `get_stations_by_uuid_async (uuids)` | one station / a set by UUID |
-| `load_random_stations (limit)`, `load_trending_stations (limit)`, `load_popular_stations (limit)` | `StationSet` |
-| `load_by_country (limit, countrycode)`, `load_by_tag (tag)`, `load_search_stations (text, limit)` | `StationSet` |
-| `load_random_genres_async (count)` | genre tags |
-| `get_starred ()`, `reorder_starred (uuids)` | the starred stations, and their order |
-| `add_saved_search (text)`, `remove_saved_search (text)`, `load_saved_searches ()` | saved searches |
-| `provider_name ()` | name of the data provider |
+Key operations: `play_station`, `request_station`, `play_pause`, `stop`, `shuffle`, and `set_volume`.
+Non-playing state changes may be debounced briefly to avoid reporting a short buffering interruption.
 
-**`JukeboxController`**: `enable ()`, `disable ()`, `request_shuffle ()`, `shuffle_to_next_station ()` (async);
-signal `shuffle_state_changed_sig (bool)`. It skips stations marked broken in the session, and plays through
-`AppContext.play_station_in_ui`.
+### DirectoryController
 
-**`TapeCounterController`**: counts play time per station; signals `playback_time_tick_sig` and `tape_counter_reached_sig`;
-`reset ()`.
+Station discovery returns `StationSet` pagers. A pager's `next_page_async(priority)` returns the next
+station set or `null` when no more pages exist. It throws `SourceError.UNAVAILABLE` for an unavailable
+directory source.
 
-## 5. Stores and models
+Directory operations include station lookup, random/trending/popular lists, country/tag/search lists,
+random genres, starred stations and order, saved searches, and station UUID lookup.
 
-- **`StarStore`**: `add_station`, `remove_station`, `contains`, `get_all_stations`, `reorder_stations`,
-  `get_all_searches`, saved searches, per-station notes (`has_note`, `get_note`, `set_note`), `export_m3u8 ()`,
-  `import_stationuuids (stream)` (throws `IOError`). Changes emit `starred_stations_changed_sig`.
-- **`History`**: entries with station, title, hearted flag, played-at, played seconds. Signals `entry_added_sig`,
-  `entry_removed_sig`, `entry_changed_sig`, `cleared_sig`. `append`, `clear`, `clear_preserving_last`,
-  `build_clipboard_text ()`, hearted-title queries. `HeartedArchive` keeps the all-time hearted list.
-- **`StationSession`**: `is_broken`, `mark_broken (station, reason)`, `clear_broken`, `clear_all_broken`,
-  `begin_play`, `end_play`, last-played and last-click bookkeeping. Signals `station_marked_broken_sig`,
-  `station_recovered_sig`. Not persisted.
-- **`Station`**: the radio-browser record: `stationuuid`, `name`, `url`, `homepage`, `tags`, `country`, `language`,
-  `codec`, `bitrate`, `votes`, `clickcount`, `favicon`, health fields (`lastcheckok`, `ssl_error`), `starred`, and
-  `days_played`. Most are read-only to the presentation. Creating a station starts a favicon load into
-  `Paths.cache_dir`. Favicon loading and display are mixed today (see section 1, exception).
+### JukeboxController
 
-## 6. Connection
+`enable`, `disable`, `request_shuffle`, and `shuffle_to_next_station` control jukebox playback. Jukebox
+state changes through `shuffle_state_changed_sig` and station selection through
+`Host.play_station_in_ui`.
 
-`ConnectionCoordinator.state` is `OFFLINE`, `CONNECTING` or `READY`, mirrored by `connection_state_changed_sig`.
-It retries a failing connection with a growing delay (5, 10, 20 then 30 seconds), replacing the HTTP session after
-repeated failures. The presentation shows its offline look until `READY` and must not start network work earlier.
+### TapeCounterController
 
-## 7. Settings
+Emits time ticks and ten-minute milestones. Pausing stops the count and changing stations resets the
+station-specific counter.
 
-`Settings` is a `GLib.Settings` for the application schema. Keys the functional code uses: `auto-play`,
-`do-not-vote`, `last-played-station`, `start-on-starred`, `startup-jingle`, `volume`, `play-restart`,
-`play-in-background`, `inhibit-sleep`, `save-all-time-hearted`. Keys that belong to the presentation: `theme-mode`,
-`language`, `stream-info*` (including `stream-info-image-popup-stay-back`), `category-expanded-mask`, and the window geometry (`pos-x`, `pos-y`, `window-width`,
-`window-height`), which `Settings` stores as plain numbers via `remember_window_geometry` and the GTK3 layer reads
-and applies (`WindowGeometry`).
+## 6. Stores and models
 
-## 8. Startup
+- `StarStore` manages starred stations, station notes, ordering, saved searches, M3U8 export, and import.
+- `History` owns session-track entries and emitted entry/clear signals.
+- `HeartedArchive` persists hearted tracks across sessions.
+- `StationSession` tracks broken stations and session play/click state. It is not persisted.
+- `Station` is the radio-browser station model. It can contain a favicon URL and cache state; presentation
+  code does not need to access a toolkit class to use the station model.
+- `StationSet` and `StationListBoxPager` paginate directory results.
 
-1. The presentation creates its window and the `AppContext` implementation.
-2. The startup jingle plays as soon as the main loop is free (if `startup-jingle`), without waiting for the network.
-3. If `start-on-starred`, `choose_starred_stations ()` is called.
-4. If `auto-play` and a last station is set, playback waits for the jingle to finish **and** for the connection
-   to be `READY`, then calls `play_station_in_ui`.
+## 7. Connection behavior
 
-## 9. Gaps to close (to be settled with the GTK4 prototype)
+`ConnectionCoordinator.state` is `OFFLINE`, `CONNECTING`, or `READY`.
 
-- Ordering of events, and which events fire on the initial state (the presentation must read state on start).
-- Error reporting: playback errors are properties, data errors are exceptions and `last_data_error`; there is no
-  single error channel.
-- Object lifetime: who owns `Station` objects, and how long a `StationSet` stays valid.
-- A list-model view of stations for toolkits that want one (decision D4).
-- The `AppContext` services move into a core session object (plan phase P2); the interface stays as the
-  presentation's view of it.
+- OFFLINE means network connectivity or the user-selected work-offline state prevents directory use.
+- CONNECTING means the network is available but no server has answered successfully.
+- READY means the directory server has been proven and network operations may proceed.
+
+Presentations must wait for READY before starting directory work. The coordinator cancels and retries
+network work as connectivity changes.
+
+## 8. Settings
+
+The core owns application and playback settings through `Settings` and the shared GSettings schema.
+
+Core-owned keys include `auto-play`, `do-not-vote`, `last-played-station`, `start-on-starred`,
+`startup-jingle`, `volume`, `play-restart`, `play-in-background`, `inhibit-sleep`, and
+`save-all-time-hearted`.
+
+Presentation-owned keys may include theme, language, stream-information display, category expansion,
+window geometry, and other visual state.
+
+## 9. Threading
+
+Core async methods run through the GLib main loop. There is no locking requirement for the core API,
+but presentation code must not assume state remains unchanged across a `yield` or async continuation.
+
+## 10. Boundary enforcement
+
+`scripts/check_core_boundary.py` scans `src/` and enforces a baseline that prohibits GTK/GDK/Granite,
+widgets, and `Application` references. It runs as the Meson `boundary` test suite and should fail on a
+new toolkit or application-class dependency.
