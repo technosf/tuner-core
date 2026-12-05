@@ -1,0 +1,42 @@
+# Copyright © 2026 <https://github.com/technosf>
+# SPDX-FileCopyrightText: © 2026 <https://github.com/technosf>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Local build output
+/build/
+/builddir/
+/repo/
+/build.log
+.flatpak-builder/
+
+# Editor and local environment files
+.vscode/
+.envrc
+.direnv/
+*.code-workspace
+
+# Temporary and generated files
+*~
+*.bak
+*.log
+*.tmp
+.~lock.*#
+__pycache__/
+*.py[cod]
+data/*.gresource
+apidocs/
+
+# AI assistant-local configuration
+.claude/
+.codex/
+.cursor/
+.infigraph/
+.infigraphignore
+.kiro/
+.windsurf/
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+.github/copilot-instructions.md
