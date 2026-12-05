@@ -14,7 +14,7 @@
 project (
     'io.github.tuner_labs.tuner',
     'vala', 'c',
-    version: '3.0.0-beta.1',      # The core's own version (semver): the presentation layers report it and name the one they need
+    version: '3.0.0-beta.2',      # The core's own version (semver): the presentation layers report it and name the one they need
     meson_version: '>= 1.3.2',
 )
 

@@ -3,168 +3,130 @@ SPDX-FileCopyrightText: Copyright © 2026 technosf <https://github.com/technosf>
 
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
-# Event Architecture
 
-This document tracks the event orchestration introduced in the 2026 refactor.
+# Core Event Architecture
 
-## Files and Responsibilities
+This document describes event and workflow ownership in `tuner-core`. Presentation-specific GTK behavior
+belongs to the presentation repository and is intentionally not documented here.
 
-- `src/Events/AppEventBus.vala`
-  - Defines typed cross-component application signals.
-  - Current signals:
-    - `connectivity_changed_sig(bool is_online)` (the network only)
-    - `connection_state_changed_sig(ConnectionState)` (offline, connecting or ready: network up and a
-      radio-browser server has answered)
-    - `starred_stations_changed_sig(Station)`
-    - `station_changed_sig(Station)`
-    - `volume_changed_sig(double)`
-    - `playback_time_tick_sig(Station, int total_seconds, int station_seconds)`
-    - `tape_counter_sig(Station)`
-    - `shuffle_mode_sig(bool)` (jukebox mode on or off)
-    - `shuffle_requested_sig()`
-    - `player_state_changed_sig(Station, StreamPlayer.State)`
-    - `playback_metadata_changed_sig(Station, StreamMetadata)`
-  - The MPRIS service (`src/Services/DBusMediaPlayer.vala`) listens to the player state, metadata, volume,
-    shuffle and connectivity signals to keep clients up to date.
+## Composition
 
-- `src/Coordinators/ConnectionCoordinator.vala`
-  - Owns "can Tuner use the network yet?". Watches `connectivity_changed_sig`, chooses and proves a
-    radio-browser server in the background, retries every few seconds while the network is up and no
-    server answers, and publishes one `ConnectionState`: `OFFLINE`, `CONNECTING` or `READY`.
-  - Started by `Application.activate()` before the window is built, so the window sees the real state.
-  - The online look, and any work that needs the network, waits for `READY` instead of working it out
-    separately. `NetworkState` (`Application.network`) holds the plain network flags and the offline
-    `Cancellable`; `HttpClient`, `RadioBrowser` and `DirectoryController` are given it and use it to refuse
-    requests, and `Application.is_online`/`is_offline` read through to it.
+`CoreSession` is the composition root. It creates and wires:
 
-- `src/Coordinators/StartupCoordinator.vala`
-  - Owns startup workflow orchestration.
-  - Current workflow:
-    - the startup jingle, as soon as the main loop is free after the window is created (auto-play waits for it to end)
-    - starting on the starred stations, if the user asked for that
-    - autoplay of last station
-    - waits for the connection to be `READY` before the attempt
-    - attempts autoplay once per app start, retrying a lookup that found nothing once
+- `AppEventBus`
+- `NetworkState`
+- `ConnectionCoordinator`
+- `DirectoryController`
+- `PlayerController`
+- `JukeboxController`
+- `TapeCounterController`
+- `StarStore`
+- `History` and `HeartedArchive`
+- `StationSession`
+- startup, playback-recovery, usage-tracking, and history-recording coordinators
 
-- `src/Coordinators/PlaybackRecoveryCoordinator.vala`
-  - Owns restart-after-outage playback behavior.
-  - Tracks whether playback was active before loss of connectivity.
-  - Restarts playback on reconnect when `settings.play_restart` is enabled.
+A presentation supplies `Host`, which is the reverse boundary used for UI-specific actions.
 
-- `src/Coordinators/UsageTrackingCoordinator.vala`
-  - Owns provider click/vote updates driven by player events.
-  - Sends a click when a station starts playing that was not the last station played in the session (no 24-hour check; radio-browser handles repeats), and a vote each time the user stars a station (`station_starred_sig`). `do-not-vote` turns both off.
+## Event bus
 
-- `frontends/gtk3/src/Application.vala`
-  - Owns the shared `events` bus instance.
-  - Emits `connectivity_changed_sig` when `is_online`/`is_offline` changes.
-  - Instantiates coordinators:
-    - `ConnectionCoordinator` and `PlaybackRecoveryCoordinator` during app construction.
-    - `UsageTrackingCoordinator` during app construction.
-    - `StartupCoordinator` after creating the main window.
+`AppEventBus` carries cross-component state and one-way notifications:
 
-- `frontends/gtk3/src/Widgets/Window.vala`
-  - Consumes the connection state to update interactive window state (online look only when `READY`).
-  - No longer owns autoplay orchestration.
+| Category | Signals |
+|---|---|
+| Connectivity | `connectivity_changed_sig`, `connection_state_changed_sig` |
+| Stars | `starred_stations_changed_sig`, `station_starred_sig` |
+| Station | `station_changed_sig` |
+| Audio | `volume_changed_sig`, `muted_changed_sig`, `audio_level_sig` |
+| Playback | `player_state_changed_sig`, `playback_metadata_changed_sig` |
+| Time | `playback_time_tick_sig`, `tape_counter_sig` |
+| Jukebox | `shuffle_mode_sig`, `shuffle_requested_sig` |
+| Recording | `recording_changed_sig` |
 
-- `frontends/gtk3/src/Widgets/HeaderBar.vala`
-  - Consumes the connection state and player-state events for control-state updates.
-  - No longer owns restart-after-outage orchestration.
+Signals are shared application signals, not presentation widgets. Handlers run on the GLib main loop.
 
-- `src/meson.build`, `frontends/gtk3/meson.build`
-  - Registers the new event/coordinator source files in build inputs.
+## Connectivity flow
 
-## Event Flow (Connectivity)
+1. `CoreSession` monitors `NetworkMonitor`.
+2. `NetworkState` publishes plain network availability and cancels in-flight work when offline.
+3. `CoreSession.events.connectivity_changed_sig` announces the network change.
+4. `ConnectionCoordinator` changes from OFFLINE to CONNECTING and probes radio-browser servers.
+5. On a proven server, it emits `connection_state_changed_sig(READY)`.
+6. `CoreSession.start()` loads the directory when READY for the first time.
+7. `PlaybackRecoveryCoordinator` uses player and connectivity state to decide whether to restart playback.
 
-1. `Application` detects network change.
-2. `Application` updates `is_online` and `is_offline`.
-3. `Application` emits `events.connectivity_changed_sig(...)`.
-4. Subscribers react:
-   - `ConnectionCoordinator` sets the connection state (offline at once; connecting, then ready when a
-     server answers) and emits `connection_state_changed_sig`.
-   - `Window` and `HeaderBar` listen to that state: `Window` updates active UI state and `HeaderBar`
-     the visual controls.
-   - `PlaybackRecoveryCoordinator` manages restart-after-outage behavior.
-   - `StartupCoordinator` starts autoplay when the state is `READY`.
+A presentation should wait for `READY` before starting directory operations. It may read
+`core.connection.state` instead of duplicating that state machine.
 
-## Design Notes
+## Startup flow
 
-- Keep local widget events in widget files.
-- Use `AppEventBus` for cross-component events that otherwise create tight coupling.
-- Use coordinators for workflows that span UI + services + application state.
+`CoreSession.start()` is idempotent:
 
-## Window Action Handling
+1. Call `start_services()` if necessary.
+2. Connect the directory loader to connection-state changes.
+3. Create `StartupCoordinator`.
+4. Run startup presentation:
+   - play the host's startup sound, if one exists;
+   - choose starred stations if configured;
+   - auto-play the saved station after both the startup sound and READY state allow it.
 
-- `frontends/gtk3/src/Widgets/Window.vala` now centralizes action-state initialization with:
-  - `sync_action_states_from_settings()`
-- Boolean toggle actions now use a shared path:
-  - `toggle_setting_action(...)`
-- This reduces copy/paste logic across action handlers and lowers the chance of mismatched setting/action wiring.
+The coordinator does not implement toolkit-specific window behavior. It requests the host to display or
+play stations through `Host`.
 
-## Search Debounce Ownership
+## Playback flow
 
-- `frontends/gtk3/src/Widgets/TitleBox.vala`
-  - Emits `searching_for_sig` immediately on text change. Pressing Return keeps the search open and
-    re-runs the query; the search panel is closed by the header bar search button.
-  - No longer owns debounce timers.
-- `frontends/gtk3/src/Widgets/SearchController.vala`
-  - Owns debounce and pending-search cancellation.
-  - Uses configured `_max_search_results` instead of a hardcoded limit.
-- `frontends/gtk3/src/Widgets/Display.vala`
-  - Receives search focus/query via explicit methods:
-    - `on_search_focused()`
-    - `on_search_requested(string text)`
-  - No longer routes search input through internal self-signals.
+`PlayerController` owns playback state and GStreamer stream operations.
 
-## Application Bootstrap Decomposition
+- Station selection emits `station_changed_sig`.
+- Stream state changes emit `player_state_changed_sig`.
+- Stream metadata emits `playback_metadata_changed_sig`.
+- Volume changes emit `volume_changed_sig`.
+- Playback and per-tape counters emit time signals.
+- Failures update `player_state`, `play_error`, and `play_error_message`.
 
-- `frontends/gtk3/src/Application.vala`
-  - Keeps construct-only property assignment in the `construct` block.
-  - Splits initialization responsibilities into helper methods:
-    - runtime storage preparation + migration
-    - connectivity monitoring setup
-    - core service factory helpers
-    - coordinator initialization
-    - action registration helpers
-  - Activation flow is split into explicit lifecycle helpers:
-    - `initialize_runtime_presentation()`
-    - `apply_runtime_preferences()`
-    - `create_main_window()`
+`UsageTrackingCoordinator` translates playback and starring events into radio-browser click/vote calls.
+`HistoryRecorder` adds playback metadata to session history.
 
-## Window Connectivity UI State
+## Jukebox flow
 
-- `frontends/gtk3/src/Widgets/Window.vala`
-  - `check_online_status()` now delegates UI transitions to:
-    - `apply_offline_ui_state()`
-    - `apply_online_ui_state()`
-  - Keeps online/offline behavior explicit and reduces branching complexity.
+`JukeboxController` owns shuffle enablement and station selection. On a milestone or explicit shuffle
+request, it selects a station and asks `CoreSession` to route it to the presentation through
+`Host.play_station_in_ui`.
 
-## Display API Cleanup
+## Recording flow
 
-- `frontends/gtk3/src/Widgets/Display.vala`
-  - Removed unused public signals:
-    - `favourites_changed_sig`
-    - `refresh_starred_stations_sig`
-  - Keeps the public event surface aligned with active call paths.
+`StreamRecorder` reports recording start, stop, and error state through `recording_changed_sig`.
+The presentation may observe the event, but the recording implementation remains in the core.
 
-## Dependency Injection Sweep
+## MPRIS/DBus flow
 
-- Replaced singleton `app()` lookups with injected references in:
-  - `frontends/gtk3/src/Widgets/HeaderBar.vala`
-  - `frontends/gtk3/src/Widgets/Display.vala`
-  - `src/Services/DBusMediaPlayer.vala`
-- Constructors and initializers now receive required collaborators explicitly
-  (`Application`, `PlayerController`, `DataProvider.API`, `StarStore`), reducing
-  hidden coupling and startup-order risk.
+`DBusMediaPlayer` receives `CoreSession` as `AppContext`. It subscribes to core events and exposes media
+player DBus methods.
 
-## Coordinator Connectivity Injection
+DBus actions such as raise and quit route back through `AppContext`:
 
-- Removed remaining coordinator singleton lookups by injecting `Application`
-  explicitly into:
-  - `src/Coordinators/StartupCoordinator.vala`
-  - `src/Coordinators/PlaybackRecoveryCoordinator.vala`
-- `StartupCoordinator.try_autoplay()` now checks `_app.connection.state`.
-- `PlaybackRecoveryCoordinator.on_player_state_changed()` now checks
-  `_app.is_online`.
-- `frontends/gtk3/src/Application.vala` constructor wiring now passes `this` into coordinator
-  constructors, making coordinator connectivity decisions explicit and testable.
+- Raise calls `present_window()`.
+- Quit calls `quit_cleanly()`.
+- Station selection calls `play_station_in_ui()`.
+- Artwork rendering calls `render_icon()`.
+
+## Presentation responsibilities
+
+A presentation should:
+
+- create `CoreSession` and implement `Host`;
+- connect to core events;
+- read state at startup;
+- retain no duplicate copy of core state;
+- invoke core controllers to change state;
+- keep toolkit widgets and local widget signals outside the core.
+
+The presentation may translate core events into widget updates, menus, actions, and desktop integration,
+but it should not move the core workflows described here into widget or application classes.
+
+## Local and service boundaries
+
+Coordinators orchestrate workflows that span core services. Services and models should expose state and
+signals but should not depend on a presentation's widgets or application class.
+
+The boundary is enforced by `scripts/check_core_boundary.py`. It checks only `src/` and treats new GTK,
+GDK, widget, or `Application` references as violations relative to the baseline.
