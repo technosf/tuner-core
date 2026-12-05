@@ -1513,6 +1513,8 @@ void test_core_session_builds_every_service_and_asks_nothing ()
     check (core.connection.state == ConnectionState.OFFLINE, "no connection is made until the session is started");
     check (core.data_dir != null && core.data_dir.has_prefix (Environment.get_variable ("XDG_DATA_HOME")),
            "it keeps its data under the folder it was given");
+
+    core.set_work_offline (true);
 }
 
 void test_history_recorder_follows_the_player ()
